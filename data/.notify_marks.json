@@ -12,6 +12,8 @@
   ],
   "2026-11-29": [
     "daily:mobile",
-    "daily:telecom"
+    "daily:telecom",
+    "daily:unicom",
+    "daily"
   ]
 }
