@@ -65,7 +65,7 @@ def api(path, q="", retries=5):
                 raise
             wait = 1.5 * (a + 1)
             print("[fetch] %s 失败(%s)，%.1fs 后重试(%d/%d)" % (
-                path, (getattr(e, "reason", None) or str(e))[:60], wait, a + 2, retries))
+                  path, str(getattr(e, "reason", None) or e)[:60], wait, a + 2, retries))
             time.sleep(wait)
 
 
@@ -552,6 +552,23 @@ def load_pool(datadir):
     return (d.get("pool") or {}), (d.get("meta") or {})
 
 
+def restore_pool_from_snapshots(datadir, scopes, pool):
+    """Recover missing pool scopes from the published item lists."""
+    for scope in scopes:
+        if pool.get(scope):
+            continue
+        path = os.path.join(datadir, scope + ".json")
+        if not os.path.isfile(path):
+            continue
+        snapshot = load(path)
+        if snapshot.get("scope") != scope or not isinstance(snapshot.get("items"), list):
+            raise ValueError("invalid published snapshot: " + path)
+        items = snapshot["items"]
+        if items:
+            pool[scope] = {digest_stable(item): {"item": item, "miss": 0} for item in items}
+            print("  [池] 从已发布快照恢复 %s：%d 条" % (scope, len(pool[scope])))
+
+
 def save_pool(datadir, pool, meta=None):
     # 淘汰：miss 越大越优先清理（最久没见过的先走）
     for sc in list(pool.keys()):
@@ -739,7 +756,7 @@ def pool_items(pool, scope):
     return [r.get("item") for r in recs.values() if r.get("item")]
 
 
-def _flush_pool(pool, datadir, now):
+def _flush_pool(pool, datadir, now, *, checked=None, prev_dir=None):
     """把累积池内容写成展示文件 {板块}.json。
 
     展示数据取自池内「在售」条目（miss < 确认阈值的都已留存），
@@ -747,6 +764,13 @@ def _flush_pool(pool, datadir, now):
     """
     n = 0
     for sc in pool.keys():
+        if checked is not None and sc not in checked:
+            # 未成功采集的板块沿用旧快照及时间，避免日报误判为已更新。
+            previous = os.path.join(prev_dir, sc + ".json")
+            target = os.path.join(datadir, sc + ".json")
+            if os.path.isfile(previous) and os.path.abspath(previous) != os.path.abspath(target):
+                save(target, load(previous))
+            continue
         items = pool_items(pool, sc)
         save(os.path.join(datadir, sc + ".json"),
              {"scope": sc, "items": items, "timestamp": now})
@@ -834,6 +858,8 @@ def main():
 
     # 累积池：见过的业务按稳定指纹留存，只有「从未见过/连续多轮消失」才算变化
     pool, meta = load_pool(out_dir)
+    if not args.rebuild:
+        restore_pool_from_snapshots(prev_dir, jobs, pool)
 
     partial_scopes = set()
     cur_data = {}
@@ -857,6 +883,9 @@ def main():
         qu_fp.add(digest_stable(it))
     for fp in (pool.get("quanguo") or {}):
         qu_fp.add(fp)
+
+    if not any(cur_data.values()):
+        raise RuntimeError("联通本轮没有取得可用数据")
 
     # 省板块对比口径：省板块入池前剔除全网产品（展示文件仍保留 全网+本省特有）。
     # 全网产品变化只记在全网板块，不再“复制进31省”，清除 09-03 那种伪历史；各省历史只记本省特有变化。
@@ -963,7 +992,7 @@ def main():
     save(hp, history)
 
     # 展示数据由累积池构建：页面数字单调收敛，不再随单轮采样运气忽大忽小
-    _flush_pool(pool, out_dir, now)
+    _flush_pool(pool, out_dir, now, checked=cur_data, prev_dir=prev_dir)
     save_pool(out_dir, pool, meta)
     # 传全量板块（而非本轮 scopes）：focus 模式下未抓的省份仍保留在页面上
     build_latest(list(pool.keys()), out_dir)
