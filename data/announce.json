@@ -1,7 +1,37 @@
 {
- "updated": "2026-11-30 14:57",
+ "updated": "2026-11-30 16:02",
  "count": 176,
  "items": [
+  {
+   "id": "56306",
+   "prov": "anhui",
+   "prov_name": "安徽",
+   "title": "关于12580部分产品资费下线的公告",
+   "date": "2026-11-30",
+   "summary": "尊敬的客户，您好： 因业务优化调整，自2026年12月28日24时起，我司12580部分产品资费将下线并停止提供服务，具体下线资费清单请见公告附件。 已订购附件",
+   "page_url": "https://www.10086.cn/aboutus/news/pannounce/ah/index_551_551_detail_56306.html",
+   "status": "on"
+  },
+  {
+   "id": "56305",
+   "prov": "henan",
+   "prov_name": "河南",
+   "title": "关于部分资费套内流量扩容的公告",
+   "date": "2026-11-30",
+   "summary": "尊敬的客户： 您好！为回馈广大客户，河南移动现对部分老版资费套餐进行流量扩容，2026年12月1日开始生效。具体优化资费列表及流量扩容规则详见附件。 扩容资费列",
+   "page_url": "https://www.10086.cn/aboutus/news/pannounce/ha/index_371_371_detail_56305.html",
+   "status": "on"
+  },
+  {
+   "id": "56304",
+   "prov": "shanxi",
+   "prov_name": "山西",
+   "title": "关于12580部分产品资费下线的公告",
+   "date": "2026-11-30",
+   "summary": "尊敬的客户，您好： 因业务优化调整，自2026年12月28日24时起，我司12580部分产品资费将下线并停止提供服务，具体下线资费清单请见公告附件。 已订购附件",
+   "page_url": "https://www.10086.cn/aboutus/news/pannounce/sx/index_351_351_detail_56304.html",
+   "status": "on"
+  },
   {
    "id": "56303",
    "prov": "shanghai",
@@ -853,16 +883,6 @@
    "status": "on"
   },
   {
-   "id": "56113",
-   "prov": "anhui",
-   "prov_name": "安徽",
-   "title": "关于更新六安移动VIP售后服务中心的公示",
-   "date": "2026-11-02",
-   "summary": "尊敬的客户： 为提供更加优质、便捷的服务，六安移动在全市各区县设立VIP售后服务中心，VIP售后服务中心提供开户、销户、业务订购、业务退订、套餐变更、解约等综合",
-   "page_url": "https://www.10086.cn/aboutus/news/pannounce/ah/index_551_551_detail_56113.html",
-   "status": "on"
-  },
-  {
    "id": "56110",
    "prov": "tianjin",
    "prov_name": "天津",
@@ -910,16 +930,6 @@
    "date": "2026-10-31",
    "summary": "中国移动通信集团山西有限公司【大同】分公司（以下简称：【大同】移动）第三批委托加盟店合作伙伴引入项目，已按照相关规定完成评审工作，现将结果公示如下： 大同分公司",
    "page_url": "https://www.10086.cn/aboutus/news/pannounce/sx/index_351_351_detail_56070.html",
-   "status": "on"
-  },
-  {
-   "id": "56069",
-   "prov": "shanxi",
-   "prov_name": "山西",
-   "title": "吕梁分公司2026年第5批自控厅委托加盟合作伙伴评估引入结果公示",
-   "date": "2026-10-29",
-   "summary": "中国移动通信集团山西有限公司【吕梁】分公司（以下简称：【吕梁】移动）2026年第5批自控厅委托加盟合作伙伴评估引入项目（项目编号：LL202605）已按照相关规",
-   "page_url": "https://www.10086.cn/aboutus/news/pannounce/sx/index_351_351_detail_56069.html",
    "status": "on"
   },
   {
@@ -1240,16 +1250,6 @@
    "date": "2026-03-19",
    "summary": "尊敬的中国移动新疆公司客户： 为进一步贯彻落实《信访工作条例》，畅通信访渠道，有效化解矛盾纠纷，更好的服务群众，现将新疆公司信访工作联系方式公布如下: 信访电话",
    "page_url": "https://www.10086.cn/aboutus/news/pannounce/xj/index_991_991_detail_54646.html",
-   "status": "on"
-  },
-  {
-   "id": "54577",
-   "prov": "henan",
-   "prov_name": "河南",
-   "title": "关于个人信息保护负责人联系方式的公告",
-   "date": "2026-03-03",
-   "summary": "尊敬的客户： 为更好地保护您的个人信息安全，根据国家相关法律法规的要求，我公司已设立个人信息保护负责人，负责监督和管理本公司个人信息保护相关工作。如您对本公司个",
-   "page_url": "https://www.10086.cn/aboutus/news/pannounce/ha/index_371_371_detail_54577.html",
    "status": "on"
   },
   {
@@ -1791,10 +1791,10 @@
   {
    "section": "shanxi",
    "name": "山西",
-   "count": 44,
-   "active": 44,
+   "count": 45,
+   "active": 45,
    "removed": 0,
-   "updated": "2026-11-23 11:46"
+   "updated": "2026-11-30 16:02"
   },
   {
    "section": "neimenggu",
@@ -1855,10 +1855,10 @@
   {
    "section": "anhui",
    "name": "安徽",
-   "count": 392,
-   "active": 392,
+   "count": 393,
+   "active": 393,
    "removed": 0,
-   "updated": "2026-11-23 16:19"
+   "updated": "2026-11-30 16:02"
   },
   {
    "section": "fujian",
@@ -1887,10 +1887,10 @@
   {
    "section": "henan",
    "name": "河南",
-   "count": 67,
-   "active": 67,
+   "count": 68,
+   "active": 68,
    "removed": 0,
-   "updated": "2026-11-23 11:46"
+   "updated": "2026-11-30 16:02"
   },
   {
    "section": "hubei",
