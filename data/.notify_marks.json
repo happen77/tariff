@@ -1,7 +1,4 @@
 {
-  "2026-11-24": [
-    "早场"
-  ],
   "2026-11-27": [
     "daily:mobile",
     "daily:telecom"
@@ -23,6 +20,12 @@
     "daily"
   ],
   "2026-12-01": [
+    "daily:mobile",
+    "daily:telecom",
+    "daily:unicom",
+    "daily"
+  ],
+  "2026-12-02": [
     "daily:mobile",
     "daily:telecom",
     "daily:unicom",
