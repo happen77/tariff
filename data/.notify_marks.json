@@ -30,5 +30,11 @@
     "daily:telecom",
     "daily:unicom",
     "daily"
+  ],
+  "2026-12-03": [
+    "daily:mobile",
+    "daily:telecom",
+    "daily:unicom",
+    "daily"
   ]
 }
