@@ -1,7 +1,17 @@
 {
- "updated": "2026-12-04 15:53",
+ "updated": "2026-12-04 16:43",
  "count": 176,
  "items": [
+  {
+   "id": "56353",
+   "prov": "hunan",
+   "prov_name": "湖南",
+   "title": "湖南移动三阶段HDICT产品社采入围结果 公示",
+   "date": "2026-12-04",
+   "summary": "根据2026年11月4日湖南移动发布的“中国移动通信集团终端有限公司2026年三阶段HDICT社采引入的公告”的安排及评审情况，现将湖南移动2026年三阶段HD",
+   "page_url": "https://www.10086.cn/aboutus/news/pannounce/hn/index_731_731_detail_56353.html",
+   "status": "on"
+  },
   {
    "id": "56351",
    "prov": "hainan",
@@ -530,16 +540,6 @@
    "date": "2026-11-26",
    "summary": "尊敬的用户，您好！因业务发展调整，2026年12月31日24时起福建省内中国移动CMCC、CMCC-WEB、CMCC-FJ、CMCC-EDU网络将停止服务，已订",
    "page_url": "https://www.10086.cn/aboutus/news/pannounce/fj/index_591_591_detail_56216.html",
-   "status": "on"
-  },
-  {
-   "id": "56279",
-   "prov": "hunan",
-   "prov_name": "湖南",
-   "title": "关于“部分流量包系列产品”下架说明公告",
-   "date": "2026-11-25",
-   "summary": "尊敬的客户： 由于产品内容优化升级，我们将于2026年11月27日起下架部分流量包系列产品，具体产品信息如下： 产品名称：流量半年包600元档（2025版）、流",
-   "page_url": "https://www.10086.cn/aboutus/news/pannounce/hn/index_731_731_detail_56279.html",
    "status": "on"
   },
   {
@@ -1903,10 +1903,10 @@
   {
    "section": "hunan",
    "name": "湖南",
-   "count": 73,
-   "active": 73,
+   "count": 74,
+   "active": 74,
    "removed": 0,
-   "updated": "2026-12-03 17:46"
+   "updated": "2026-12-04 16:43"
   },
   {
    "section": "guangdong",
