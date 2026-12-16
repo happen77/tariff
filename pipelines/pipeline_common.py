@@ -8,6 +8,7 @@
 import os
 import re
 import json
+import time
 
 # 标题命中任一关键词即判定为测试/作废数据。
 #
@@ -108,6 +109,11 @@ def _slim_block(d: dict) -> dict:
             out[k] = v[:HIST_NAME_LIMIT]
             trunc[k] = len(v)
         elif k.endswith("_details") and isinstance(v, dict):
+            keys = list(v.keys())[:HIST_DETAIL_LIMIT]
+            out[k] = {kk: _clip_detail(v[kk]) for kk in keys}
+            if len(v) > HIST_DETAIL_LIMIT:
+                trunc[k] = len(v)
+        elif k in ("modified_before", "modified_after") and isinstance(v, dict):
             keys = list(v.keys())[:HIST_DETAIL_LIMIT]
             out[k] = {kk: _clip_detail(v[kk]) for kk in keys}
             if len(v) > HIST_DETAIL_LIMIT:
@@ -265,6 +271,86 @@ def diff_items(prev_items, cur_items, detail_limit=60):
         "matched": len(pairs),
     }
 
+# ── 下架判定：唯一依据是业务检索到的「下线日期」 ──────────────────────
+# 规则：只有条目自带明确下线日期且已到期（<= 今天）才判为下架；
+# 无下线日期、日期在未来或无法解析，一律视为仍在架——绝不再因
+# 「本轮 / 连续多轮没采到」就把存量业务强制下架。
+_DATE_RE = re.compile(r"(\d{4})\D{0,3}(\d{1,2})\D{0,3}(\d{1,2})")
+
+
+MISS_ROUNDS = max(1, int(os.getenv("MISS_ROUNDS") or "3"))
+# 单轮批量回收护栏：超过该截面就判为采样残缺，本轮不回收
+MISS_BULK_RATIO = float(os.getenv("MISS_BULK_RATIO") or "0.2")
+MISS_BULK_MIN = int(os.getenv("MISS_BULK_MIN") or "50")
+
+
+def off_date_of(it):
+    """解析业务下线日期，返回 YYYY-MM-DD；无 / 不可解析返回空串。"""
+    if not isinstance(it, dict):
+        return ""
+    d = it.get("detail") if isinstance(it.get("detail"), dict) else {}
+    raw = _norm_txt(d.get("offDate") or it.get("offDate") or "")
+    m = _DATE_RE.search(raw)
+    if not m:
+        return ""
+    y, mo, dd = m.groups()
+    try:
+        return "%04d-%02d-%02d" % (int(y), int(mo), int(dd))
+    except ValueError:
+        return ""
+
+
+def is_off_expired(it, today=None):
+    """下线是否已到期。无日期 / 未来日期 / 解析失败均返回 False（仍在架）。"""
+    off = off_date_of(it)
+    if not off:
+        return False
+    today = today or time.strftime("%Y-%m-%d")
+    return off <= today
+
+
+def _preserve_key(it):
+    """并集匹配键：ID → 稳定业务身份 → reportNo → 标题。"""
+    if isinstance(it, dict):
+        i = _item_id(it)
+        if i:
+            return "id:" + i
+        sk = stable_business_key(it)
+        if sk:
+            return "sk:" + sk
+        d = it.get("detail") if isinstance(it.get("detail"), dict) else {}
+        r = _norm_txt(d.get("reportNo") or it.get("reportNo") or "")
+        if r:
+            return "rp:" + r
+        return "ti:" + _norm_txt(it.get("title") or it.get("name") or "")
+    return "ti:" + _norm_txt(str(it))
+
+
+def preserve_missing(prev_items, cur_items, today=None, miss_state=None):
+    """把本轮没采到、但未到期的存量业务并回本轮结果继续保留。
+
+    下架只由「单省围栏」确认：调用方先用 fence.confirm_removed 复查，
+    把确认下架的条目从 prev_items 里剔除，再调用本函数做并集。
+    这里只处理「下线日期已到期」的确定下架，不再按连续缺失轮数回收。
+    """
+    today = today or time.strftime("%Y-%m-%d")
+    prev_map, cur_map = {}, {}
+    for x in prev_items or []:
+        prev_map.setdefault(_preserve_key(x), x)
+    for x in cur_items or []:
+        k = _preserve_key(x)
+        prev_map.pop(k, None)
+        cur_map[k] = x
+    merged, kept, expired = list(cur_map.values()), 0, 0
+    for k, x in prev_map.items():
+        if is_off_expired(x, today):
+            expired += 1
+            continue
+        merged.append(x)
+        kept += 1
+    return merged, kept, expired
+
+
 def item_fields(it):
     """把一个条目展平为 {字段名: 值}（顶层字段 + detail 内部字段）。"""
     d = it.get("detail") or {}
@@ -293,6 +379,36 @@ def field_diff_items(old, new):
         if a != b:
             out.append({"field": k, "from": a, "to": b})
     return out
+
+
+def prev_lookup(prev_items):
+    """把上一轮条目做成查找表：id 与稳定业务身份双索引，供修改前后快照定位。"""
+    m = {}
+    for it in prev_items or []:
+        i = _item_id(it)
+        if i:
+            m["id:" + str(i)] = it
+        sk = stable_business_key(it)
+        if sk:
+            m.setdefault("sk:" + str(sk), it)
+    return m
+
+
+def modified_snapshots(pmap, mods, limit=60):
+    """修改前/后完整字段快照 {业务名: fields}，供字段修改弹窗展示完整内容。"""
+    before, after = {}, {}
+    for x in mods or []:
+        old = pmap.get("id:" + str(_item_id(x))) or pmap.get("sk:" + str(stable_business_key(x)))
+        if not old:
+            continue
+        key = x.get("title") or x.get("name") or _item_id(x)
+        if not key:
+            continue
+        before[key] = field_snapshot(old)
+        after[key] = field_snapshot(x)
+        if len(after) >= limit:
+            break
+    return before, after
 
 
 def modified_details_for(pmap, mods, limit=60):
@@ -401,3 +517,156 @@ def field_snapshot(it):
         if v != "" and v != "0":
             snap[k] = v
     return snap
+
+
+# ── 子站 history 拆分：摘要 + 详情分片 ──
+# 子站历史原先把每轮变更的完整字段快照内联在 history.json 里，联通 2.3MB、
+# 电信 3.2MB，手机端打开「变化历史」要整份下载再解析，慢到超时后列表空白、
+# 条目点不开。这里与主站 scripts/build_site.py 同口径拆分：
+#   data/history.json        只留 ts / 计数 / 业务名，供列表渲染
+#   data/hist/<ts>.json      该轮详情（字段快照、修改前后、明细列表）
+# 前端点开某条变更时才按 ts 拉对应分片。
+HIST_DETAIL_KEYS = {
+    "added_details", "removed_details", "modified_details", "restored_details",
+    "added_list", "removed_list", "modified_list", "restored_list",
+    "modified_before", "modified_after",
+    "added_before", "added_after", "removed_before", "removed_after",
+}
+# 判定「预计上架 / 历史补录」要用上架日期；摘要有日期就不必翻详情
+_HIST_DATE_FIELDS = ("上架日期", "上线日期", "onDate", "on_date", "startDate")
+
+
+def _hist_ts_file(ts, shift_hours=8):
+    """历史 ts（UTC）→ 分片文件名。
+
+    子站 __normHist 会把 ts 转成北京时间展示，前端只能用展示后的 ts 拼接分片
+    地址，所以文件名必须同样按北京时间命名，否则请求全部 404、条目点开是空白。
+    """
+    s = str(ts or "")
+    try:
+        import datetime
+        dt = datetime.datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S")
+        s = (dt + datetime.timedelta(hours=shift_hours)).strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        pass
+    return re.sub(r"[^0-9A-Za-z]", "-", s) + ".json"
+
+
+def _hist_day(v):
+    m = re.search(r"(\d{4})\D{1,2}(\d{1,2})\D{1,2}(\d{1,2})", str(v or ""))
+    if not m:
+        return ""
+    return "%s-%02d-%02d" % (m.group(1), int(m.group(2)), int(m.group(3)))
+
+
+def _hist_fill_dates(block):
+    """把详情里的上架/下架日期提到摘要，保证拆分后分类判定与拆分前一致。"""
+    for src, dst in (("added_details", "added_dates"),
+                     ("restored_details", "restored_dates"),
+                     ("removed_details", "removed_dates")):
+        det = block.get(src)
+        if not isinstance(det, dict) or not det:
+            continue
+        dates = block.get(dst)
+        if not isinstance(dates, dict):
+            dates = {}
+        for name, fields in det.items():
+            if name in dates or not isinstance(fields, dict):
+                continue
+            val = ""
+            for f in _HIST_DATE_FIELDS:
+                if fields.get(f):
+                    val = _hist_day(fields[f])
+                    break
+            if not val and dst == "removed_dates":
+                val = _hist_day(fields.get("下线日期") or fields.get("offDate"))
+            if val:
+                dates[name] = val
+        if dates:
+            block[dst] = dates
+
+
+def split_history(data_dir: str, shift_hours: int = 8, fill_dates: bool = True) -> None:
+    """把 data_dir/history.json 拆成摘要 + data/hist/<ts>.json 分片（幂等）。"""
+    hp = os.path.join(data_dir, "history.json")
+    if not os.path.exists(hp):
+        return
+    try:
+        with open(hp, encoding="utf-8") as f:
+            history = json.load(f) or []
+    except Exception as e:
+        print("  [history 拆分] 跳过（读取失败: %s）" % e)
+        return
+    hist_dir = os.path.join(data_dir, "hist")
+    os.makedirs(hist_dir, exist_ok=True)
+    keep, slim_all = set(), []
+    for rec in history:
+        if not isinstance(rec, dict) or not rec.get("ts"):
+            continue
+        ts = rec["ts"]
+        fn = _hist_ts_file(ts, shift_hours)
+        keep.add(fn)
+        slim, det = {"ts": ts}, {}
+        if rec.get("recovered"):
+            slim["recovered"] = True
+        for sec, blk in rec.items():
+            if sec in ("ts", "recovered") or not isinstance(blk, dict):
+                continue
+            if fill_dates:
+                _hist_fill_dates(blk)
+            s2, d2 = {}, {}
+            for k, v in blk.items():
+                if k in HIST_DETAIL_KEYS:
+                    if v:
+                        d2[k] = v
+                else:
+                    s2[k] = v
+            slim[sec] = s2
+            if d2:
+                det[sec] = d2
+        slim_all.append(slim)
+        p = os.path.join(hist_dir, fn)
+        if det:
+            tmp = p + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(det, f, ensure_ascii=False, separators=(",", ":"))
+            os.replace(tmp, p)
+        elif not os.path.isfile(p):
+            # 该轮没有任何字段明细时也要留一个空分片：前端点开条目会按 ts
+            # 请求 hist/<ts>.json，文件缺失就是一次 404（并让详情弹窗空转）。
+            # 只在文件不存在时补，绝不覆盖已有详情分片。
+            with open(p + ".tmp", "w", encoding="utf-8") as f:
+                json.dump({}, f)
+            os.replace(p + ".tmp", p)
+    tmp = hp + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(slim_all, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, hp)
+    # 历史版本指纹：页面低成本轮询，发现 last_ts 变化才重新拉大文件。
+    last_ts = ""
+    for rec in slim_all:
+        ts = str(rec.get("ts") or "")
+        if ts > last_ts:
+            last_ts = ts
+    vp = os.path.join(data_dir, "history_version.json")
+    with open(vp + ".tmp", "w", encoding="utf-8") as f:
+        json.dump({"count": len(slim_all), "last_ts": last_ts}, f,
+                  ensure_ascii=False, separators=(",", ":"))
+    os.replace(vp + ".tmp", vp)
+    # 清掉已滚出历史窗口的分片，避免仓库无限增长。
+    # 只按日期前缀清理更早的分片：历史已被瘦身、详情只存在于分片里，
+    # 若按“文件名不在本轮 keep 中”来判断，命名口径一变（或换了时区基准）
+    # 就会把仍然有效的分片整批删掉，条目点开从此永远空白。
+    oldest = min([_hist_day(rec.get("ts")) for rec in history if isinstance(rec, dict) and rec.get("ts")] or [""])
+    for fn in os.listdir(hist_dir):
+        if not fn.endswith(".json") or fn in keep:
+            continue
+        if oldest and fn[:10] >= oldest:
+            continue
+        os.remove(os.path.join(hist_dir, fn))
+    # 分片里的 23 个字段名同样只存一份（v4），页面 __j() 会自动还原。
+    try:
+        from site_compact import compact_hist_dir
+        compact_hist_dir(hist_dir)
+    except Exception as e:
+        print("  [history 拆分] 紧凑编码跳过：%s" % e)

@@ -64,13 +64,13 @@ a.op .badge{
     <a class="op c-yd" href="./" data-k="yd">
       <span class="ic">📘</span><span>中国移动</span><span class="n">实时抓取 · 自动更新</span>
     </a>
-    <a class="op c-lt" href="./unicom/" data-k="lt">
+    <a class="op c-lt" href="./lt/" data-k="lt">
       <span class="ic">📕</span><span>中国联通</span><span class="n">实时抓取 · 自动更新</span>
     </a>
-    <a class="op c-dx" href="./telecom/" data-k="dx">
+    <a class="op c-dx" href="./dx/" data-k="dx">
       <span class="ic">📗</span><span>中国电信</span><span class="n">实时抓取 · 自动更新</span>
     </a>
-    <a class="op c-gd" href="./gb/" data-k="gd">
+    <a class="op c-gd" href="./gd/" data-k="gd">
       <span class="ic">📙</span><span>中国广电</span><span class="n">实时抓取 · 自动更新</span>
     </a>
   </div>
@@ -93,7 +93,7 @@ a.op .badge{
 
 <script>
 (function(){
-  var MAP = {yd:["./","中国移动"], lt:["./unicom/","中国联通"], dx:["./telecom/","中国电信"], gd:["./gb/","中国广电"]};
+  var MAP = {yd:["./","中国移动"], lt:["./lt/","中国联通"], dx:["./dx/","中国电信"], gd:["./gd/","中国广电"]};
   var last = null;
   try { last = localStorage.getItem("tf_last"); } catch(e){}
   if (last && MAP[last]) {
@@ -115,21 +115,19 @@ a.op .badge{
 })();
 </script>
 
-<!-- SW-KILL: 注销旧 Service Worker 并清空本地缓存（旧 SW 缓存优先导致一直显示老 UI） -->
 <script>
-(function(){
-  try{
-    if('serviceWorker' in navigator){
-      navigator.serviceWorker.getRegistrations().then(function(rs){
-        rs.forEach(function(r){ r.unregister(); });
-      }).catch(function(){});
-    }
-    if(window.caches && caches.keys){
-      caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); }).catch(function(){});
-    }
-  }catch(e){}
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (!secure) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function () {
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      if (reg && reg.active) reg.active.postMessage({ type: 'cache-page', url: location.href });
+    }).catch(function () {});
+  });
 })();
 </script>
-
 </body>
 </html>

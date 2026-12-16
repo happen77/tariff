@@ -2,15 +2,20 @@
 import json
 import os
 import re
+import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from fence import confirm_removed  # noqa: E402
+from site_compact import unpack_obj  # noqa: E402
 
 SNAPSHOT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snapshots")
 os.makedirs(SNAPSHOT_DIR, exist_ok=True)
 
 # 源站按「IP + UA 配额」返回**波动的子集**：同一分类不同时刻可能返回 1,480 或 1,567 条。
 # 每轮直接用单次结果覆盖快照，就会「这轮少 87 条、下轮又多 87 条」，站点看起来永远不齐。
-# 因此快照改为**跨轮累积并集**：没再采到的条目继续保留 POOL_TTL_DAYS 天，
-# 超过保留期仍未出现才视为下架（同时尊重业务自己的下线日期）。
+# 因此快照改为**跨轮累积并集**：没再采到的条目继续原样保留。下架唯一依据是业务自带的
+# 「下线日期」——只有下线日期已到期才回收；不再因「本轮 / 多轮没采到」强制判下架。
 POOL_TTL_DAYS = float(os.getenv("POOL_TTL_DAYS") or "2")
 _SEEN_PATH = os.path.join(SNAPSHOT_DIR, "_seen.json")
 
@@ -31,7 +36,7 @@ def load_snapshot(section: str):
         return None
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            return unpack_obj(json.load(f))
     except Exception:
         return None
 
@@ -166,6 +171,19 @@ def _cat_of(item):
     return f"{t1},{t2}" if t1 and t2 else ""
 
 
+def _cat_norm(key):
+    """把分类键归一为 "type1,type2"。
+
+    历史上 fetcher 写的是 "tariffAttr,type1,type2"（如 "2,1,1"），而
+    _cat_of() 产出的是 "type1,type2"（如 "1,1"）。两者直接比较永远不相等，
+    导致「本轮抓空的分类」从未按分类沿用基线 —— 河南个人套餐偶发空返回时，
+    1600+ 条存量业务因此被整批判成下架（下一轮又整批补录）。这里统一取
+    最后两段，三键旧格式与两键新格式都能正确命中。
+    """
+    parts = [p.strip() for p in str(key or "").split(",") if p.strip()]
+    return ",".join(parts[-2:]) if len(parts) >= 2 else ""
+
+
 def _off_date(item):
     """解析业务自带的「下线日期」，返回 YYYY-MM-DD；无/无法识别返回空串。"""
     f = _mobile_fields(item)
@@ -191,10 +209,57 @@ def merge_failed_categories(prev_items, new_items, failed_keys):
     if not failed_keys or not prev_items:
         return list(new_items or []), 0
     have = {_key_of(x) for x in (new_items or [])}
-    kept = [x for x in prev_items if _cat_of(x) in failed_keys and _key_of(x) not in have]
+    want = {_cat_norm(k) for k in failed_keys}
+    kept = [x for x in prev_items
+            if _cat_of(x) in want and _key_of(x) not in have]
     if not kept:
         return list(new_items or []), 0
     return kept + list(new_items or []), len(kept)
+
+
+MISS_ROUNDS = max(1, int(os.getenv("MISS_ROUNDS") or "3"))
+# 单轮批量回收护栏：超过该截面就判为采样残缺，本轮不回收
+MISS_BULK_RATIO = float(os.getenv("MISS_BULK_RATIO") or "0.2")
+MISS_BULK_MIN = int(os.getenv("MISS_BULK_MIN") or "50")
+VERIFY_SAMPLE = int(os.getenv("VERIFY_SAMPLE") or "3")
+_VERIFY_PATH = os.path.join(SNAPSHOT_DIR, "_verify.json")
+_MISS_PATH = os.path.join(SNAPSHOT_DIR, "_miss.json")
+
+
+def _miss_load():
+    try:
+        with open(_MISS_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _miss_save(state):
+    try:
+        tmp = _MISS_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, _MISS_PATH)
+    except Exception as e:
+        print(f"  [state] 缺失轮次写入失败: {e}")
+
+
+def _verify_load():
+    try:
+        with open(_VERIFY_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _verify_save(state):
+    try:
+        tmp = _VERIFY_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, _VERIFY_PATH)
+    except Exception as e:
+        print(f"  [state] 复核状态写入失败: {e}")
 
 
 def _seen_load():
@@ -216,19 +281,29 @@ def _seen_save(state):
 
 
 def union_with_baseline(section, prev_items, new_items):
-    """把本轮结果与基线做并集，按「保留期」与「业务下线日期」回收。
+    """把本轮结果与基线做并集，仅按「业务下线日期」回收。
 
-    - 本轮采到的条目：更新内容、刷新 last_seen
-    - 本轮没采到、但仍在 POOL_TTL_DAYS 内的：原样保留（源站子集波动，不代表下架）
-    - 超过保留期仍未再出现，或「下线日期」已过：丢弃（视为下架）
+    - 本轮采到的条目：更新内容、刷新 last_seen，缺失计数归零
+    - 本轮没采到的条目：先观察（源站子集波动）；连续 MISS_ROUNDS 轮未检索到
+      则回收，判为下线停售
+    - 「下线日期」已到期：立即丢弃（视为下架）；无下线日期或日期在未来则按缺失计数处理
 
     返回 (合并后的列表, 保留条数, 回收条数)。采集时间戳存在 snapshots/_seen.json。
     """
     state = _seen_load()
+    miss_all = _miss_load()
     sec_seen = state.setdefault(section, {})
+    sec_miss = miss_all.setdefault(section, {})
     now = time.time()
-    ttl = POOL_TTL_DAYS * 86400
     today = time.strftime("%Y-%m-%d")
+
+    # 清掉上一轮护栏留下的「本轮免复核」标记：defer 只对触发它的那一轮生效，
+    # 下一轮若仍大量缺失，才允许进入抽样复核。
+    verify_all = _verify_load()
+    _v = verify_all.get(section)
+    if _v and _v.pop("defer", None) is not None:
+        verify_all[section] = _v
+        _verify_save(verify_all)
 
     merged = {}
     for it in prev_items or []:
@@ -243,34 +318,163 @@ def union_with_baseline(section, prev_items, new_items):
         fresh.add(k)
 
     out, held, dropped = [], 0, 0
+    pending = []
+    missed = []
     for k, it in merged.items():
         off = _off_date(it)
         if off and off <= today:
             sec_seen.pop(k, None)
+            sec_miss.pop(k, None)
             dropped += 1
             continue
-        if k not in fresh and (now - sec_seen.get(k, now)) > ttl:
-            sec_seen.pop(k, None)
-            dropped += 1
-            continue
-        if k not in fresh:
+        if k in fresh:
+            sec_miss[k] = 0
+        else:
+            # 连续 MISS_ROUNDS 轮未检索到 → 候选下架；先攒起来判断是否批量
+            sec_miss[k] = int(sec_miss.get(k) or 0) + 1
+            missed.append(k)
+            if sec_miss[k] >= MISS_ROUNDS:
+                pending.append(k)
+                continue
             held += 1
         out.append(it)
 
+    # 本轮缺失量是否达到「大量」：单轮大量缺失只会是源站返回残缺，
+    # 连续 MISS_ROUNDS 次都大量缺失时才进入抽样复核。
+    large = bool(missed) and len(missed) > max(MISS_BULK_MIN, int(len(merged) * MISS_BULK_RATIO))
+    verify_all = _verify_load()
+    if large:
+        v = verify_all.get(section) or {"rounds": 0, "keys": []}
+        v["rounds"] = int(v.get("rounds") or 0) + 1
+        if pending:
+            v["keys"] = sorted(set(pending))
+            # 本轮刚被「大量缺失」护栏拦下，禁止在同一轮里紧接着抽样复核：
+            # 复核只抽 3 条，一次补抓为空（源站对河南大分类就会偶发空返回）
+            # 就会把上千条整批判成下线（河南 1600+ 条事故的直接触发点）。
+            v["defer"] = 1
+        verify_all[section] = v
+        print("  [复核] 板块 %s 第 %d 次大量缺失（%d/%d 条），待抽样确认"
+              % (section, v["rounds"], len(missed), len(merged)))
+    elif verify_all.pop(section, None) is not None:
+        print("  [复核] 板块 %s 本轮缺失量回落，清空复核状态" % section)
+    _verify_save(verify_all)
+
+    # 批量护栏：候选回收量过大时先保留并压回计数，等复核结论
+    if pending and large:
+        for k in pending:
+            sec_miss[k] = 1
+            out.append(merged[k])
+            held += 1
+    else:
+        for k in pending:
+            sec_seen.pop(k, None)
+            sec_miss.pop(k, None)
+            dropped += 1
+
     state[section] = {k: v for k, v in sec_seen.items() if k in merged}
     _seen_save(state)
+    # 只落盘有缺失计数的键，避免每轮把几千个 0 写进仓库
+    miss_all[section] = {k: v for k, v in sec_miss.items() if k in merged and v}
+    _miss_save(miss_all)
     return out, held, dropped
 
 
-def check_section(section: str, new_data: dict, failed_categories=None):
+def verify_needed():
+    """达到 MISS_ROUNDS 次大量缺失、需要抽样复核的板块。
+
+    带 defer 的板块表示「本轮刚被批量护栏拦下」，同一轮不再复核，
+    留到下一轮；否则护栏与复核会互相拆台。
+    """
+    st = _verify_load()
+    return [sec for sec, v in st.items()
+            if int((v or {}).get("rounds") or 0) >= MISS_ROUNDS
+            and (v or {}).get("keys")
+            and not (v or {}).get("defer")]
+
+
+def verify_abort(section):
+    """复核无法得出结论（补抓本身为空/不完整）：保留全部条目，计数压回 1。
+
+    返回复核范围内的条数。
+    """
+    st = _verify_load()
+    v = st.pop(section, None) or {}
+    _verify_save(st)
+    keys = set(v.get("keys") or [])
+    miss = _miss_load()
+    sec_miss = miss.setdefault(section, {})
+    for k in keys:
+        sec_miss[k] = 1
+    miss[section] = {k: n for k, n in sec_miss.items() if n}
+    _miss_save(miss)
+    return len(keys)
+
+
+def verify_items(section):
+    """复核范围内的条目（来自快照）。"""
+    keys = set((_verify_load().get(section) or {}).get("keys") or [])
+    data = load_snapshot(section) or {}
+    return [x for x in (data.get("items") or []) if _key_of(x) in keys]
+
+
+def verify_resolve(section, still_present):
+    """复核结论：仍能检到 → 误判，保留并清空计数；确认缺失 → 移出快照。
+
+    移出快照后，build_site 的 diff 会把这些条目记为下线停售。
+    返回被移出的条数（误判时为 0）。
+    """
+    st = _verify_load()
+    v = st.pop(section, None) or {}
+    _verify_save(st)
+    keys = set(v.get("keys") or [])
+    miss = _miss_load()
+    sec_miss = miss.setdefault(section, {})
+    if still_present or not keys:
+        for k in keys:
+            sec_miss[k] = 1
+        miss[section] = {k: n for k, n in sec_miss.items() if n}
+        _miss_save(miss)
+        return 0
+    data = load_snapshot(section) or {}
+    items = list(data.get("items") or [])
+    # 复核只抽 3 条，只适合确认「个别条目」下线；若待回收量本身就是整批
+    # （超过 MISS_BULK_MIN / MISS_BULK_RATIO），抽样无论命中与否都不足以证明
+    # 这批业务集体下架，直接拒绝回收并保留观察（河南 1600+ 条事故）。
+    if keys and items and len(keys) > max(MISS_BULK_MIN, int(len(items) * MISS_BULK_RATIO)):
+        print("  [复核] 板块 %s 待回收 %d 条（占 %d 条的 %.0f%%），"
+              "抽样无法证明整批下线，拒绝回收，保留观察"
+              % (section, len(keys), len(items),
+                 100.0 * len(keys) / max(1, len(items))))
+        for k in keys:
+            sec_miss[k] = 1
+        miss[section] = {k: n for k, n in sec_miss.items() if n}
+        _miss_save(miss)
+        return 0
+    kept = [x for x in items if _key_of(x) not in keys]
+    removed = len(items) - len(kept)
+    if removed:
+        data["items"] = kept
+        save_snapshot(section, data)
+    seen = _seen_load()
+    sec_seen = seen.setdefault(section, {})
+    for k in keys:
+        sec_miss.pop(k, None)
+        sec_seen.pop(k, None)
+    miss[section] = {k: n for k, n in sec_miss.items() if n}
+    _miss_save(miss)
+    _seen_save(seen)
+    return removed
+
+
+def check_section(section: str, new_data: dict, failed_categories=None, fence_fetch=None):
     """对比某板块变化，返回变化报告 dict 或 None。
 
     三层护栏，目的都是把「接口没返回数据」和「业务真的下架」分开：
 
       1) failed_categories 里的分类本轮彻底抓空 → 用基线补齐该分类的条目。
       2) 快照改为**跨轮累积并集**：源站每次只返回一个波动的子集，本轮没采到
-         但仍在 POOL_TTL_DAYS 内的条目原样保留；超过保留期或「下线日期」已过
-         才回收（回收的那部分就是真正的下架）。
+         的条目原样保留；只有「下线日期」已到期才回收（回收的那部分才是真正
+         的下架），不再因多轮缺失判下架。
       3) 空扫描（整板块 0 条）直接保留旧快照，不记变化。
 
     这样每次采集都会把新看到的条目并进快照，覆盖面逐轮扩大，站点不再
@@ -279,7 +483,10 @@ def check_section(section: str, new_data: dict, failed_categories=None):
     old = load_snapshot(section)
     prev_items = (old or {}).get("items") or []
     cur = dict(new_data or {})
-    items = list(cur.get("items") or [])
+    _today = time.strftime("%Y-%m-%d")
+    items = [x for x in (cur.get("items") or [])
+             if not (_off_date(x) and _off_date(x) <= _today)]
+    cur["items"] = items
 
     if prev_items and failed_categories:
         merged_items, merged = merge_failed_categories(prev_items, items, set(failed_categories))
@@ -295,12 +502,44 @@ def check_section(section: str, new_data: dict, failed_categories=None):
         print("  [空扫描] 板块 %s 本轮 0 条、基线 %d 条，保留旧快照" % (section, len(prev_items)))
         return None
 
-    # 并集：源站只给子集时，用基线里仍在保留期内的条目补齐（同时按保留期/下线日期回收）
-    items, held, dropped = union_with_baseline(section, prev_items, items)
-    cur["items"] = items
-    if held or dropped:
-        print("  [并集] 板块 %s 本轮采到 %d 条，沿用基线 %d 条，回收 %d 条"
-              % (section, len(items) - held, held, dropped))
+    # 下架围栏：本轮没采到、且下线日期未到期的条目，先只复查本省。
+    # >50 条连续复查两次；<=50 条复查一次；复查不完整则全部保留。
+    held, dropped = 0, 0
+    if prev_items:
+        cur_keys = {_key_of(x) for x in items}
+        today = time.strftime("%Y-%m-%d")
+        missing = []
+        for x in prev_items:
+            k = _key_of(x)
+            if k in cur_keys:
+                continue
+            off = _off_date(x)
+            if off and off <= today:
+                dropped += 1
+                continue
+            missing.append(x)
+        if missing:
+            if section != "quanguo" and fence_fetch is not None:
+                confirmed, kept, stats = confirm_removed(
+                    missing, fence_fetch, label=section)
+                if stats.get("aborted"):
+                    kept = missing
+                have = {_key_of(x) for x in items}
+                for x in kept:
+                    k = _key_of(x)
+                    if k not in have:
+                        items.append(x)
+                        have.add(k)
+                held = len(kept)
+                dropped += len(confirmed)
+            else:
+                # 没有复查回调时不主动判下架，避免把抓取残缺当成下线。
+                items.extend(missing)
+                held = len(missing)
+        cur["items"] = items
+        if held or dropped:
+            print("  [下架围栏] 板块 %s 保留 %d 条、确认下架 %d 条"
+                  % (section, held, dropped))
 
     # 若旧快照格式与新数据不兼容（如升级前的字符串快照），先重建基线不通知。
     if old is not None and not _same_structure(prev_items, items):

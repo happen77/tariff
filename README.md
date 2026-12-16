@@ -14,9 +14,9 @@
 ## 在线访问
 
 - 中国移动：<https://rdtscx.github.io/tariff/>
-- 中国联通：<https://rdtscx.github.io/tariff/unicom/>
-- 中国电信：<https://rdtscx.github.io/tariff/telecom/>
-- 中国广电：<https://rdtscx.github.io/tariff/gb/>
+- 中国联通：<https://rdtscx.github.io/tariff/lt/>
+- 中国电信：<https://rdtscx.github.io/tariff/dx/>
+- 中国广电：<https://rdtscx.github.io/tariff/gd/>
 
 ## 数据说明
 
@@ -29,6 +29,29 @@
 ## 站点功能
 
 省份切换与搜索、分类筛选、资费变化历史追踪、**CSV 导出**、**收藏关注**（保存在本机浏览器）。
+
+## 变化历史的分类口径（重要）
+
+- **新增**：业务真实上线日期在本轮检测时间前 ≤3 天（`CLASSIFY_GRACE_DAYS`）
+- **补录**：业务上线日期早于本轮 3 天以上，说明「以前上线过、本地当时没抓到」，
+  绝不记作新增。每条都带官方 `上线 YYYY-MM-DD` / `下线 YYYY-MM-DD`，日期来自
+  源站字段「上线日期 / 下线日期」，不是抓取时间
+- 存量 362 条历史记录已用 `scripts/migrate_restored.py` 一次性重标：
+  13416 条被误判的新增改为补录，并补齐 `added_dates / restored_dates / removed_dates`
+- 钉钉推送同步区分：`🆕 新增` 与 `🧾 补录`（补录只列名称+上线日期，避免刷屏）
+
+## 全网资费并入省份视图
+
+官网资费公示按「个人/政企 × 全网资费 / 本省资费」两维展示，北京用户看到的是两者合集。
+关键点：源站的「全网资费」是**按省份返回不同子集**的（同一个套餐在不同省的「适用地区」不同），
+所以 quanguo 板块按 `prov=100`（北京）抓取，拿到的就是北京官网页签「全网资费」那一份；
+其余省份仍是各自「本省资费」，互不影响（`fetcher._section_map`）。
+
+构建时把这份全网资费全量并入北京板块，按方案编号/名称去重（`QW_MERGE_SECTIONS`、`QW_ALL_FOR`，
+默认 beijing）。效果：北京专属 1379 + 全网约 2900 = **约 4300 条**，与官网两个页签的合集一致。
+
+全网资费单轮必漏（同一分类两次分别 2828 / 2959），故只对全网开多轮并集（`QW_ROUNDS`，默认 3），
+其余省份仍单轮，整体抓取只多几分钟。
 
 
 ---
@@ -91,10 +114,13 @@ fork 本项目后，填入**你自己的**凭据，资费变化就能推送到**
 
 自动化任务只允许提交**数据产物**（`data/`、`pipelines/mobile/snapshots/`、`tariff-fetch-source.zip`），
 界面文件（`index.html`、`nav.html`、`push-center.html`、`manifest.json`、`version.json`、
-`unicom/`、`telecom/`、`gb/` 等）
+`lt/`、`dx/`、`gd/` 等）
 只由人工改动：
 
 - 各工作流的提交步骤一律使用带路径限定的 `git add`，不用 `git add -A`；
 - 提交前跑 `python3 scripts/guard_ui.py`，一旦发现界面文件被改动就还原并打日志；
 - `history.json` 用 `scripts/merge_history.py` 做并集，只增不减；
+- 构建同时产出 `data/history_recent.json`（最近 7 天，不足 30 条取最近 30 条）：
+  前端「变化历史」默认只拉这份轻量文件，7 天以前的记录由用户点「加载更早记录」再拉全量 `history.json`，
+  避免手机端一次下载 3MB+；
 - 人工改动界面时先 `git pull --rebase`，不要强制推送。

@@ -15,6 +15,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 
 import snapshot  # noqa: E402
 
+# 用例按「连续 2 轮缺失即回收」验证，避免测试依赖默认值（默认 MISS_ROUNDS=3）。
+snapshot.MISS_ROUNDS = 2
+
 
 def item(name, own="个人资费", typ="套餐", off=""):
     fields = {
@@ -41,6 +44,11 @@ def pack(items, failed=None):
 def fresh_state(tmp):
     snapshot.SNAPSHOT_DIR = tmp
     snapshot._SEEN_PATH = os.path.join(tmp, "_seen.json")
+    # 缺失计数/复核状态也必须指到临时目录：此前漏改，跑一次测试就会把
+    # 仓库里的 snapshots/_miss.json、_verify.json 写成测试夹具数据，
+    # 下次真实抓取会带着这些脏 key 去判上线/下线。
+    snapshot._MISS_PATH = os.path.join(tmp, "_miss.json")
+    snapshot._VERIFY_PATH = os.path.join(tmp, "_verify.json")
     snapshot.POOL_TTL_DAYS = 2
 
 
@@ -83,8 +91,8 @@ def case_union_accumulate():
     check("子集：不判下架", r2 is None or r2["removed"] == [], str(r2))
     check("子集：基线仍保留 10 条", len(snapshot_items()) == 10, str(len(snapshot_items())))
 
-    age_seen(tmp)                                        # 模拟保留期（2 天）已过
-    r3 = snapshot.check_section("hunan", pack(base[:5]))
+    # 围栏复查：本省仍只搜到 5 条 → 确认另外 5 条下架
+    r3 = snapshot.check_section("hunan", pack(base[:5]), fence_fetch=lambda: pack(base[:5]))
     removed = names(r3["removed"]) if r3 else []
     check("超期未再出现：判下架 5 条", sorted(removed) == sorted(names(base[5:])), str(removed))
     check("回收后基线只剩 5 条", len(snapshot_items()) == 5, str(len(snapshot_items())))
@@ -143,8 +151,7 @@ def case_future_off_date():
     snapshot.check_section("hunan", pack([future, stay]))
     r1 = snapshot.check_section("hunan", pack([stay]))
     held_ok = (not r1 or not (r1.get("removed") or [])) and len(snapshot_items()) == 2
-    age_seen(tmp)
-    r2 = snapshot.check_section("hunan", pack([stay]))
+    r2 = snapshot.check_section("hunan", pack([stay]), fence_fetch=lambda: pack([stay]))
     removed = names(r2["removed"]) if r2 else []
     check("未来下线日期：保留期内不删", held_ok, str(r1))
     check("未来下线日期：超期判下架", removed == ["F-future"], str(removed))
@@ -194,6 +201,36 @@ def case_build_site_empty_scan():
     shutil.rmtree(root, ignore_errors=True)
 
 
+def case_empty_category_real_key():
+    """回归：抓取层写的是 "tariffAttr,type1,type2"（2,1,1），
+    分类补基线时必须按 type1,type2 命中，否则河南个人套餐空返回会把整批判下架。"""
+    tmp = tempfile.mkdtemp()
+    fresh_state(tmp)
+    a = [item("H%d" % i, own="个人资费", typ="套餐") for i in range(5)]
+    b = [item("I%d" % i, own="政企资费", typ="营销活动") for i in range(3)]
+    snapshot.check_section("henan", pack(a + b))
+    r = snapshot.check_section("henan", pack(b, failed=["2,1,1"]))
+    check("三键分类键：不判下架", r is None or r["removed"] == [], str(r))
+    check("三键分类键：基线补齐到 8 条", len(snapshot_items("henan")) == 8,
+          str(len(snapshot_items("henan"))))
+    shutil.rmtree(tmp)
+
+
+def case_bulk_verify_refused():
+    """回归：复核待回收量是整批时，抽样不足以证明下线，必须拒绝整批删除。"""
+    tmp = tempfile.mkdtemp()
+    fresh_state(tmp)
+    base = [item("J%d" % i) for i in range(100)]
+    snapshot.check_section("hunan", pack(base))
+    keys = [snapshot._key_of(x) for x in base[:80]]
+    snapshot._verify_save({"hunan": {"rounds": 3, "keys": sorted(keys)}})
+    removed = snapshot.verify_resolve("hunan", False)
+    check("整批复核：拒绝删除", removed == 0, str(removed))
+    check("整批复核：基线保持 100 条", len(snapshot_items()) == 100,
+          str(len(snapshot_items())))
+    shutil.rmtree(tmp)
+
+
 case_union_accumulate()
 case_return_soon()
 case_failed_category()
@@ -201,6 +238,8 @@ case_offline_date()
 case_future_off_date()
 case_empty_scan_snapshot()
 case_build_site_empty_scan()
+case_empty_category_real_key()
+case_bulk_verify_refused()
 
 failed = [r for r in results if not r[1]]
 print("\n%d/%d 通过" % (len(results) - len(failed), len(results)))

@@ -11,9 +11,12 @@
   2) 记录条数、各省计数、names 数组一律不动
   3) 回填前后做完整性校验，不一致就直接放弃提交
 """
-import json, os, sys, urllib.request, urllib.error
+import json, os, subprocess, sys, urllib.request, urllib.error
 
-OWNER = "rdtscx"
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pipelines"))
+from pipeline_common import split_history, _hist_ts_file  # noqa: E402
+
+OWNER = "happen77"
 REPO = "tariff"
 BRANCH = "main"
 TOKEN = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
@@ -22,9 +25,9 @@ HDR = {"Authorization": "Bearer " + TOKEN, "User-Agent": "backfill",
 
 SITES = [
     ("移动", "data"),
-    ("联通", "unicom/data"),
-    ("电信", "telecom/data"),
-    ("广电", "gb/data"),
+    ("联通", "lt/data"),
+    ("电信", "dx/data"),
+    ("广电", "gd/data"),
 ]
 
 PINYIN = {
@@ -138,6 +141,24 @@ def main():
         if not isinstance(hist, list):
             print("[%s] 结构非列表，跳过" % label); continue
 
+        # 四个站的历史都是「摘要 + data/hist/<ts>.json 分片」，先把详情合回内存，
+        # 否则会把已有快照误判成缺失、整份重抓（主站 ts 是北京时间，子站是 UTC）。
+        shift = 0 if data_dir == "data" else 8
+        for rec in hist:
+            if not isinstance(rec, dict):
+                continue
+            sp = os.path.join(data_dir, "hist", _hist_ts_file(rec.get("ts"), shift))
+            if not os.path.exists(sp):
+                continue
+            try:
+                with open(sp, encoding="utf-8") as fh:
+                    det = json.load(fh) or {}
+            except Exception:
+                continue
+            for scope, blk in det.items():
+                if isinstance(blk, dict):
+                    rec.setdefault(scope, {}).update(blk)
+
         before = json.dumps(hist, ensure_ascii=False, sort_keys=True)
 
         # 1) 收集缺失
@@ -241,6 +262,9 @@ def main():
         indent = 2 if txt.count("\n") > 100 else None
         with open(hpath, "w", encoding="utf-8") as fh:
             json.dump(hist, fh, ensure_ascii=False, indent=indent)
+        # 历史是「摘要 + 详情分片」结构，补进来的详情要重新落到分片里；
+        # 主站 ts 已是北京时间、摘要字段口径与子站不同，按 0 偏移且不补日期列。
+        split_history(data_dir, shift_hours=shift, fill_dates=(data_dir != "data"))
         total_fixed += fixed
         report.append("%s 补齐 %d/%d" % (label, fixed, len(miss)))
         print("[%s] 补齐 %d/%d，已写回 %s" % (label, fixed, len(miss), hpath))
@@ -249,6 +273,37 @@ def main():
     print("缺失合计 %d，补齐 %d" % (total_missing, total_fixed))
     for r in report:
         print("  " + r)
+
+    # 工作流的提交步骤只 add data/，lt/dx/gd 的补录结果永远进不了仓库；
+    # 这里由脚本自己提交并推送，工作流随后会因工作区干净而空跑。
+    if total_fixed and os.environ.get("GITHUB_ACTIONS"):
+        _commit_and_push()
+
+
+def _git(*args):
+    return subprocess.run(["git"] + list(args), capture_output=True, text=True)
+
+
+def _commit_and_push():
+    paths = ["data", "lt/data", "dx/data", "gd/data"]
+    _git("add", "-A", *paths)
+    staged = _git("diff", "--cached", "--name-only").stdout or ""
+    if not staged.strip():
+        print("无可提交改动")
+        return
+    bad = [ln for ln in staged.splitlines() if not any(ln == p or ln.startswith(p + "/") for p in paths)]
+    if bad:
+        print("!! 暂存区出现非数据文件，放弃提交：%s" % bad[:5])
+        return
+    _git("commit", "-m", "backfill: 回填历史变更中未存快照的业务字段")
+    for i in range(3):
+        p = _git("push")
+        if p.returncode == 0:
+            print("已提交并推送 %d 个文件" % len(staged.splitlines()))
+            return
+        print("push 失败，尝试 rebase 后重试：%s" % ((p.stderr or "").strip()[:200]))
+        _git("pull", "--rebase", "--autostash")
+    print("!! 推送失败，请手工提交")
 
 
 def load_prov_at(path, sha):

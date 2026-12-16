@@ -22,7 +22,7 @@ push_once.py —— 独立运行一次「拉数据 → 算汇总 → 推送」
     SMTP_HOST=  SMTP_PORT=  SMTP_USER=  SMTP_PASS=  MAIL_TO=
 
     # 数据站点（默认官方站，自建可改）
-    SITE_URL=https://rdtscx.github.io/tariff/
+    SITE_URL=https://happen77.github.io/tariff/
     FOCUS_SEC=hunan      # 明细里列哪个省，其余不列
     SINCE_HOURS=24       # 统计最近多少小时
 
@@ -49,9 +49,9 @@ CST = timezone(timedelta(hours=8))
 # 四家运营商：显示名 / 图标 / 数据文件
 ISPS = [
     ("移动", "🔵", "data/history.json"),
-    ("联通", "🟠", "unicom/data/history.json"),
-    ("电信", "🟢", "telecom/data/history.json"),
-    ("广电", "🟣", "gb/data/history.json"),
+    ("联通", "🟠", "lt/data/history.json"),
+    ("电信", "🟢", "dx/data/history.json"),
+    ("广电", "🟣", "gd/data/history.json"),
 ]
 
 PROV_NAMES = {
@@ -144,7 +144,7 @@ def collect(base, rel, since_h):
 
 
 def build(since_h, focus, site_url):
-    base = site_url or "https://rdtscx.github.io/tariff/"
+    base = site_url or "https://happen77.github.io/tariff/"
     now = datetime.now(CST)
     start = now - timedelta(hours=since_h)
 
@@ -179,7 +179,7 @@ def build(since_h, focus, site_url):
 
 def main():
     notify._load_dotenv()
-    site_url = cfg("SITE_URL", "https://rdtscx.github.io/tariff/")
+    site_url = cfg("SITE_URL", "https://happen77.github.io/tariff/")
     focus = (cfg("FOCUS_SEC", "hunan") or "hunan").lower()
     try:
         since_h = int(cfg("SINCE_HOURS", "24") or 24)

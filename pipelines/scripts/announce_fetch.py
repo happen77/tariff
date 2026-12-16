@@ -23,6 +23,9 @@ import sys
 import time
 import datetime
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from site_compact import unpack_obj  # noqa: E402
+
 # 源站(移动网关) TLS legacy renegotiation 兼容(与 main.py 同款处理)
 _SSL_CNF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mobile", "openssl_legacy.cnf")
 if os.path.exists(_SSL_CNF):
@@ -193,6 +196,9 @@ def clean_html(raw):
                lambda m: m.group(1) + '"' + _safe_proto(m.group(2)) + '"', h, flags=re.I)
     h = re.sub(r'(<img[^>]*?src=)["\']([^"\']*)["\']',
                lambda m: m.group(1) + '"' + _safe_proto(m.group(2)) + '"', h, flags=re.I)
+    # 资费公告链接归一：10086 自有域统一升级为 https；纠正常见被错误编码的 b2b 采购站链接
+    h = re.sub(r'http://([A-Za-z0-9.\-]*10086\.cn)', r'https://\1', h)
+    h = re.sub(r'http://b2b\.10086\.xn--cn[^"]*', 'https://b2b.10086.cn/', h)
     return h.strip()
 
 
@@ -265,7 +271,7 @@ def fetch_list(sec, code, abbr, name):
 def _load_json(path):
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            return unpack_obj(json.load(f))
     except Exception:
         return None
 
