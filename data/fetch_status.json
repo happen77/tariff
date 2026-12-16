@@ -3,15 +3,13 @@
   {
    "key": "mobile",
    "name": "中国移动",
-   "fetch": "2026-12-16 13:28:25",
+   "fetch": "2026-12-16 15:44:52",
    "changed": true,
-   "add": 5,
+   "add": 0,
    "del": 0,
    "mod": 0,
-   "rst": 0,
-   "samples": [
-    "河南：10元语音包"
-   ]
+   "rst": 3,
+   "samples": []
   },
   {
    "key": "unicom",
@@ -31,8 +29,8 @@
   {
    "key": "telecom",
    "name": "中国电信",
-   "fetch": "2026-12-16 13:05:14",
-   "changed": true,
+   "fetch": "2026-12-16 15:27:16",
+   "changed": false,
    "add": 7,
    "del": 0,
    "mod": 0,
@@ -46,7 +44,7 @@
   {
    "key": "gb",
    "name": "中国广电",
-   "fetch": "2026-12-16 12:56:20",
+   "fetch": "2026-12-16 15:22:03",
    "changed": false,
    "add": 13,
    "del": 0,
