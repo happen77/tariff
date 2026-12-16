@@ -1,13 +1,13 @@
 {
   "file": "site-bundle.zip",
-  "hash": "fe7b4918",
-  "size": 433672,
-  "files": 42,
-  "generated_at": "2026-12-16 04:58:12",
+  "hash": "1822cb61",
+  "size": 434286,
+  "files": 43,
+  "generated_at": "2026-12-16 05:03:14",
   "sites": {
     "mobile": {
       "updated": "2026-12-16 04:43:29",
-      "files": 7055
+      "files": 7056
     },
     "unicom": {
       "updated": "2026-12-16 00:45:48",
@@ -212,6 +212,11 @@
       "path": "data/chongqing.json",
       "size": 1488503,
       "hash": "fe193a52"
+    },
+    {
+      "path": "data/fetch_status.json",
+      "size": 1082,
+      "hash": "944b4103"
     },
     {
       "path": "data/fujian.json",
