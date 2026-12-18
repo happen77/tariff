@@ -1,12 +1,12 @@
 {
-  "latest": "2b39055f",
+  "latest": "d1dfbba0",
   "day": "20261219",
-  "updated": "2026-12-19 04:50:42",
+  "updated": "2026-12-19 04:59:11",
   "days": [
     {
       "day": "20261219",
-      "hash": "2b39055f",
-      "ver": "20261218T205042",
+      "hash": "d1dfbba0",
+      "ver": "20261218T205911",
       "packs": {
         "mobile": {
           "file": "data/hpacks/day-20261219.json.gz",
