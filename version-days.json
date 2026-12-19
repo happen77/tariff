@@ -1,12 +1,12 @@
 {
-  "latest": "aaf77724",
+  "latest": "2011d41d",
   "day": "20261219",
-  "updated": "2026-12-19 07:56:52",
+  "updated": "2026-12-19 10:07:09",
   "days": [
     {
       "day": "20261219",
-      "hash": "aaf77724",
-      "ver": "20261218T235652",
+      "hash": "2011d41d",
+      "ver": "20261219T020709",
       "packs": {
         "mobile": {
           "file": "data/hpacks/day-20261219.json.gz",
