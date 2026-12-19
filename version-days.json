@@ -1,12 +1,12 @@
 {
-  "latest": "2011d41d",
+  "latest": "0b8b1d01",
   "day": "20261219",
-  "updated": "2026-12-19 10:07:09",
+  "updated": "2026-12-19 10:11:22",
   "days": [
     {
       "day": "20261219",
-      "hash": "2011d41d",
-      "ver": "20261219T020709",
+      "hash": "0b8b1d01",
+      "ver": "20261219T021122",
       "packs": {
         "mobile": {
           "file": "data/hpacks/day-20261219.json.gz",
@@ -14,7 +14,7 @@
         },
         "telecom": {
           "file": "dx/data/hpacks/day-20261219.json.gz",
-          "hash": "cd70a3ce"
+          "hash": "85922050"
         }
       }
     },
