@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-24T19:52:35Z",
+  "updated": "2026-12-24T20:24:16Z",
   "files": {
     "data/latest.json": {
       "sha": "ffcd104db256ab254a5f850bfe76baf66c68e227",
@@ -27,28 +27,28 @@
       "commit": "0d525704ac9552c134795d0ef7da7f8b9cb4534d"
     },
     "dx/data/latest.json": {
-      "sha": "9b4f75af87ab019e4ae8f0edaeb89fd31ac30275",
+      "sha": "b6291a3c68e2606f74ffcbaa12e16c52360778f5",
       "size": 7271,
       "metrics": {
         "size": 7271,
         "sections": 32,
-        "prov_total": 25580.0,
+        "prov_total": 25747.0,
         "quanguo_total": 384.0
       },
-      "at": "2026-12-24T17:43:12Z",
-      "commit": "0d525704ac9552c134795d0ef7da7f8b9cb4534d"
+      "at": "2026-12-24T20:24:16Z",
+      "commit": "4f9f9e8c8a21f6d22d1a1f66a71d38602dcfb465"
     },
     "gd/data/latest.json": {
-      "sha": "ac8bc8e515828df5015b3ed19d47ab4e61da8aab",
-      "size": 6167,
+      "sha": "d124cf8f7911efba29f752d74b3e14edb2da2212",
+      "size": 6138,
       "metrics": {
-        "size": 6167,
+        "size": 6138,
         "sections": 33,
-        "prov_total": 1906.0,
+        "prov_total": 1886.0,
         "quanguo_total": 143.0
       },
-      "at": "2026-12-24T17:45:16Z",
-      "commit": "439d9ac3101e42712e1948f2fa9446620de019e0"
+      "at": "2026-12-24T20:24:16Z",
+      "commit": "4f9f9e8c8a21f6d22d1a1f66a71d38602dcfb465"
     },
     "data/history.json": {
       "sha": "cfbaae27238fca7bd9615a1a0825b487facb44ca",
@@ -142,13 +142,13 @@
       "commit": "da24b04d7da244c71546a7cf8948383f3b644287"
     },
     "framework.json": {
-      "sha": "68bd148cd5f15de11bad44c1150f6c58d7ca3177",
+      "sha": "3b2aba83454813465a7d2843b7f9008a3604de7d",
       "size": 356,
       "metrics": {
         "size": 356
       },
-      "at": "2026-12-24T19:52:35Z",
-      "commit": "159e06faeb6be0eb6df2e072ab26dd9ddbdc462c"
+      "at": "2026-12-24T20:24:16Z",
+      "commit": "4f9f9e8c8a21f6d22d1a1f66a71d38602dcfb465"
     },
     "version.json": {
       "sha": "90db797bb3344f1327850e17e9f34eb22f126da6",
@@ -160,40 +160,40 @@
       "commit": "955f1f98a1b739c6e8c966be51464d392d3fd350"
     },
     "index.html": {
-      "sha": "8c18891a106e7289d6b4fc8550cf58cd6858792a",
+      "sha": "e5ec4ce27b6e83dfe79804e15ebab39555ac9e79",
       "size": 435451,
       "metrics": {
         "size": 435451
       },
-      "at": "2026-12-24T19:52:35Z",
-      "commit": "159e06faeb6be0eb6df2e072ab26dd9ddbdc462c"
+      "at": "2026-12-24T20:24:16Z",
+      "commit": "4f9f9e8c8a21f6d22d1a1f66a71d38602dcfb465"
     },
     "lt/index.html": {
-      "sha": "2abd0007df31c8836e95da739a129ebc7456948a",
+      "sha": "1b9e5275b9e472e2dc15b197b177d0c975d81ed8",
       "size": 332176,
       "metrics": {
         "size": 332176
       },
-      "at": "2026-12-24T19:52:35Z",
-      "commit": "159e06faeb6be0eb6df2e072ab26dd9ddbdc462c"
+      "at": "2026-12-24T20:24:16Z",
+      "commit": "4f9f9e8c8a21f6d22d1a1f66a71d38602dcfb465"
     },
     "dx/index.html": {
-      "sha": "705155040a1f24ede4ea9bd27d271ebf69dd5f21",
+      "sha": "827345c46b10b125896c05c80860374d0c38c712",
       "size": 332096,
       "metrics": {
         "size": 332096
       },
-      "at": "2026-12-24T19:52:35Z",
-      "commit": "159e06faeb6be0eb6df2e072ab26dd9ddbdc462c"
+      "at": "2026-12-24T20:24:16Z",
+      "commit": "4f9f9e8c8a21f6d22d1a1f66a71d38602dcfb465"
     },
     "gd/index.html": {
-      "sha": "49cf2c20f81ebca2b3e4dd6cd0b0aa9111fbb709",
+      "sha": "50a6de9d4b17d52bf623f38520de2c5fe8c87ccc",
       "size": 332083,
       "metrics": {
         "size": 332083
       },
-      "at": "2026-12-24T19:52:35Z",
-      "commit": "159e06faeb6be0eb6df2e072ab26dd9ddbdc462c"
+      "at": "2026-12-24T20:24:16Z",
+      "commit": "4f9f9e8c8a21f6d22d1a1f66a71d38602dcfb465"
     },
     "sw.js": {
       "sha": "d8cb0052f32fa378cd998da4787854ead67a4354",
@@ -304,5 +304,5 @@
       "commit": "955f1f98a1b739c6e8c966be51464d392d3fd350"
     }
   },
-  "head": "159e06faeb6be0eb6df2e072ab26dd9ddbdc462c"
+  "head": "4f9f9e8c8a21f6d22d1a1f66a71d38602dcfb465"
 }
