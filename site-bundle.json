@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "92cbe5cb",
+  "hash": "abe0bb5a",
   "size": 683635,
   "files": 55,
-  "generated_at": "2026-12-24 10:34:53",
+  "generated_at": "2026-12-24 10:52:16",
   "sites": {
     "mobile": {
       "updated": "2026-12-24 10:27:14",
@@ -3251,7 +3251,7 @@
     {
       "path": "data/hist_full_status.json",
       "size": 924,
-      "hash": "09af5013"
+      "hash": "43790738"
     },
     {
       "path": "data/history.json",
@@ -41780,18 +41780,18 @@
     },
     {
       "path": "dx/data/hist/2026-12-24-17-28-48.json",
-      "size": 542120,
-      "hash": "c6f0e3f5"
+      "size": 135876,
+      "hash": "172f2135"
     },
     {
       "path": "dx/data/hist_full.json",
-      "size": 11058123,
-      "hash": "f3fb7f17"
+      "size": 10508836,
+      "hash": "3cdb6eaf"
     },
     {
       "path": "dx/data/history.json",
-      "size": 607150,
-      "hash": "4d500dba"
+      "size": 578538,
+      "hash": "255b6597"
     },
     {
       "path": "dx/data/history_version.json",
@@ -41915,13 +41915,13 @@
     },
     {
       "path": "dx/data/hpacks/day-20261224.json.gz",
-      "size": 209531,
-      "hash": "cb40e2f6"
+      "size": 138371,
+      "hash": "d6febfac"
     },
     {
       "path": "dx/data/hpacks/manifest.json",
       "size": 2870,
-      "hash": "3f8d118b"
+      "hash": "504854cd"
     },
     {
       "path": "dx/data/hubei.json",
@@ -42785,18 +42785,18 @@
     },
     {
       "path": "gd/data/hist/2026-12-24-17-28-04.json",
-      "size": 303125,
-      "hash": "7819f7b5"
+      "size": 82786,
+      "hash": "a00341a6"
     },
     {
       "path": "gd/data/hist_full.json",
-      "size": 2808987,
-      "hash": "2cac08ac"
+      "size": 2463906,
+      "hash": "1004fab8"
     },
     {
       "path": "gd/data/history.json",
-      "size": 76583,
-      "hash": "d2205e60"
+      "size": 70064,
+      "hash": "a641e941"
     },
     {
       "path": "gd/data/history_version.json",
@@ -42915,13 +42915,13 @@
     },
     {
       "path": "gd/data/hpacks/day-20261224.json.gz",
-      "size": 50051,
-      "hash": "4d39fc2c"
+      "size": 20299,
+      "hash": "66344d3c"
     },
     {
       "path": "gd/data/hpacks/manifest.json",
       "size": 2733,
-      "hash": "8f7858a7"
+      "hash": "28445688"
     },
     {
       "path": "gd/data/hubei.json",
@@ -43810,18 +43810,18 @@
     },
     {
       "path": "lt/data/hist/2026-12-24-17-23-48.json",
-      "size": 213746,
-      "hash": "8fe5b26a"
+      "size": 88967,
+      "hash": "62559b61"
     },
     {
       "path": "lt/data/hist_full.json",
-      "size": 12154089,
-      "hash": "67477331"
+      "size": 11967766,
+      "hash": "151f51c3"
     },
     {
       "path": "lt/data/history.json",
-      "size": 607425,
-      "hash": "9486d649"
+      "size": 600142,
+      "hash": "f11ad9be"
     },
     {
       "path": "lt/data/history_version.json",
@@ -43950,13 +43950,13 @@
     },
     {
       "path": "lt/data/hpacks/day-20261224.json.gz",
-      "size": 91102,
-      "hash": "bf40963d"
+      "size": 73435,
+      "hash": "142095fc"
     },
     {
       "path": "lt/data/hpacks/manifest.json",
       "size": 2970,
-      "hash": "205bf4a4"
+      "hash": "87a24f41"
     },
     {
       "path": "lt/data/hubei.json",
