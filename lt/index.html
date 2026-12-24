@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-fw-hash="34035a8d" data-bundle-hash="92cbe5cb" data-theme="light" data-op="unicom">
+<html lang="zh-CN" data-fw-hash="8db9a5c9" data-bundle-hash="92cbe5cb" data-theme="light" data-op="unicom">
 <head>
 <script>
 /* 多线路跳线守卫：当前只启用 GitHub Pages 直连，其余线路为预留接口（enabled:false）。
@@ -1227,6 +1227,73 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 @keyframes trendPulse{0%,100%{opacity:.72}50%{opacity:1}}
 @keyframes trendNudge{0%,100%{transform:translateY(-50%) translateX(0)}50%{transform:translateY(-50%) translateX(-5px)}}
 /* 弹框层级：业务详情叠加在「当日明细」二级页之上，关闭详情后二级页仍在 */
+/* ══════════ __HS_SEARCH_V1：变化历史精细搜索弹出 ══════════ */
+.ph-hs{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ph-hs > * + *{margin-left:0}
+.hs-btn{position:relative;display:inline-flex;align-items:center;gap:6px;overflow:hidden;
+  border:1px solid var(--bd2);border-radius:999px;padding:6px 13px;cursor:pointer;
+  font-size:11.5px;font-weight:700;color:var(--ac2t);background:var(--glass2);
+  box-shadow:0 2px 10px rgba(0,60,120,.06);transition:.22s var(--ease);white-space:nowrap}
+.hs-btn::after{content:'';position:absolute;top:-40%;left:-60%;width:36%;height:180%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.42),transparent);
+  transform:skewX(-22deg);transition:left .6s ease;pointer-events:none}
+.hs-btn:hover{background:var(--glass3);border-color:var(--ac);transform:translateY(-1px);
+  box-shadow:0 6px 18px rgba(0,60,120,.12)}
+.hs-btn:hover::after{left:130%}
+.hs-btn:active{transform:scale(.97)}
+.hs-btn.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.hs-ic{font-size:15px;line-height:1;transform:rotate(-8deg);transition:transform .28s var(--ease)}
+.hs-btn.on .hs-ic{transform:rotate(0)}
+.hs-pop{position:absolute;top:calc(100% + 8px);right:0;width:min(560px,calc(100vw - 40px));
+  z-index:95;border-radius:14px;border:1px solid var(--bd2);background:var(--bg3);
+  box-shadow:0 22px 60px rgba(0,30,70,.22),0 0 0 1px rgba(255,255,255,.06) inset;
+  overflow:hidden;transform-origin:top right;animation:hsPopIn .34s cubic-bezier(.22,1,.36,1) both}
+.hs-pop[hidden]{display:none}
+.hs-pop.out{animation:hsPopOut .18s ease both;pointer-events:none}
+.hs-pop::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;z-index:3;
+  background:linear-gradient(90deg,var(--op1),var(--op2),var(--op3));border-radius:14px 14px 0 0}
+.hs-bar{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 14px;
+  border-bottom:1px solid var(--bd);background:var(--glass2)}
+.hs-mag{font-size:19px;color:var(--ac);line-height:1;transition:transform .25s var(--ease)}
+.hs-pop:focus-within .hs-mag{transform:scale(1.14) rotate(-8deg)}
+.hs-bar input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--tx);
+  font-size:13.5px;font-weight:600;padding:4px 0}
+.hs-bar input::placeholder{color:var(--tx3);font-weight:400}
+.hs-bar input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.hs-clr,.hs-x{border:0;background:transparent;color:var(--tx3);cursor:pointer;
+  width:26px;height:26px;border-radius:8px;font-size:17px;line-height:1;transition:.18s;flex:0 0 auto}
+.hs-clr:hover,.hs-x:hover{background:var(--glass3);color:var(--tx)}
+.hs-clr[hidden]{display:none}
+.hs-meta{display:flex;align-items:center;gap:7px;padding:7px 14px;font-size:11px;
+  color:var(--tx3);background:var(--glass);border-bottom:1px solid var(--bd)}
+.hs-meta b{color:var(--ac);font-weight:800}
+.hs-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.18);flex:0 0 auto}
+.hs-dot.busy{background:var(--warn);animation:pulse 1.3s ease-in-out infinite}
+.hs-list{max-height:min(52vh,440px);overflow-y:auto;padding:6px;overscroll-behavior:contain}
+.hs-item{display:block;width:100%;text-align:left;border:1px solid transparent;border-radius:10px;
+  padding:10px 12px;margin-bottom:4px;cursor:pointer;background:transparent;color:var(--tx);
+  transition:.18s var(--ease);animation:hsItemIn .3s var(--ease) backwards}
+.hs-item:hover,.hs-item:focus-visible{background:var(--glass2);border-color:var(--bd2);
+  transform:translateX(2px);outline:0}
+.hs-itop{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.hs-name{font-size:13px;font-weight:800;line-height:1.35;word-break:break-all}
+.hs-isub{font-size:10.5px;color:var(--tx3);margin-top:3px;font-family:var(--mono,monospace)}
+.hs-isnip{font-size:11.5px;color:var(--tx2);line-height:1.5;margin-top:5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.hs-isnip mark,.hs-name mark{background:rgba(63,111,216,.18);color:var(--ac);
+  border-radius:3px;padding:0 2px;font-weight:800}
+.hs-empty{padding:26px 16px;text-align:center;color:var(--tx3);font-size:12.5px;line-height:1.7}
+.hs-more{padding:9px;text-align:center;font-size:11.5px;color:var(--ac);cursor:pointer;font-weight:700}
+.hs-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 14px;font-size:10.5px;color:var(--tx3);border-top:1px solid var(--bd);background:var(--glass)}
+.hs-kbd{border:1px solid var(--bd2);border-radius:5px;padding:1px 5px;font-size:10px;white-space:nowrap}
+@keyframes hsPopIn{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes hsPopOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px) scale(.97)}}
+@keyframes hsItemIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:560px){
+  .hs-pop{width:calc(100vw - 40px);max-height:78vh;display:flex;flex-direction:column}
+  .hs-list{max-height:min(46vh,380px)}
+}
 #hmMask{z-index:98}
 #hmMask.on{animation:trendModalIn .32s ease}
 #hmMask.on .modal{animation:trendModalPop .34s cubic-bezier(.22,1,.36,1)}
@@ -1236,7 +1303,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 @media (prefers-reduced-motion:reduce){
   .trend-head,.trend-tip,.t-zebra,.t-week,.t-grid,.t-todaybg,.t-group,.t-ax,
   .t-bar,.t-val,.t-todaylab,#hmMask.on,#hmMask.on .modal,.trend-fade::after,
-  #natMask.on,#natMask.on .modal,.nat-pv{
+  #natMask.on,#natMask.on .modal,.nat-pv,.hs-pop,.hs-pop.out,.hs-item{
     animation-duration:.01ms!important;animation-iteration-count:1!important
   }
 }
@@ -1389,10 +1456,21 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 
     <section class="view" id="v-history">
       <div class="panel glass">
-        <div class="ph">
+        <div class="ph ph-hs">
           <h2 class="pt">资费变更时间线</h2>
           <button class="pick" id="hProv" data-pick="hprov"><span class="pk-t">全部省份</span><i class="pk-a">▾</i></button>
-          <button class="tgl" id="hTogAll" type="button">全部展开</button>
+          <button class="hs-btn" id="hSearchBtn" type="button" aria-expanded="false" aria-controls="hsPanel" title="搜索全部历史变化中的业务条例"><span class="hs-ic">⌕</span><span>搜索变化</span></button>
+          <div class="hs-pop" id="hsPanel" role="dialog" aria-label="历史变化全量搜索" hidden>
+            <div class="hs-bar">
+              <span class="hs-mag">⌕</span>
+              <input type="search" id="hsInput" autocomplete="off" spellcheck="false" placeholder="搜索业务名称、任意字段内容…（词序不限）" aria-label="搜索历史变化业务条例">
+              <button class="hs-clr" id="hsClear" type="button" aria-label="清空" hidden>×</button>
+              <button class="hs-x" id="hsClose" type="button" aria-label="关闭搜索">×</button>
+            </div>
+            <div class="hs-meta" id="hsMeta"><i class="hs-dot"></i><span>准备索引…</span></div>
+            <div class="hs-list" id="hsList"></div>
+            <div class="hs-foot"><span id="hsFoot">全文模糊匹配 · 点击条目查看完整业务详情</span><span class="hs-kbd">Esc 关闭</span></div>
+          </div>
           <span class="ps" id="hHint" hidden style="display:none"></span>
           <span class="ps" id="histPatch" aria-live="polite" hidden style="display:none"><?marker name="tariff-hist-stream"></span>
         </div>
@@ -3728,47 +3806,8 @@ function renderHistory(){
     return;
   }
   box.innerHTML = r.chunks.join("");
-  if(tg){ tg.textContent = HIST_ALL ? "全部收起" : "全部展开"; }
 }
 function histShowMore(){ HIST_SHOW += 20; renderHistory(); }
-function histToggleAll(){
-  HIST_ALL = !HIST_ALL;
-  var tl = document.getElementById("tlBox");
-  if(!tl){ return; }
-  var recs = tl.querySelectorAll(".ti");
-  for(var i = 0; i < recs.length; i++){
-    var rec = recs[i];
-    var hi = parseInt(rec.getAttribute("data-hi"), 10);
-    HIST_OPEN[hi] = HIST_ALL;
-    rec.classList.toggle("open", HIST_ALL);
-    var bd = rec.querySelector(".ti-bd");
-    if(bd){
-      /* 首次展开补上懒加载明细，否则「全部展开」只会展开一排空壳 */
-      if(HIST_ALL && bd.getAttribute("data-lazy")){
-        bd.innerHTML = histFill(hi, false);
-        bd.removeAttribute("data-lazy");
-      }
-      bd.style.display = HIST_ALL ? "" : "none";
-    }
-    var ps = rec.querySelectorAll(".tg");
-    for(var j = 0; j < ps.length; j++){
-      var pk = ps[j].getAttribute("data-pk");
-      HIST_POPEN[pk] = HIST_ALL;
-      ps[j].classList.toggle("open", HIST_ALL);
-      var pbd = ps[j].querySelector(".tg-bd");
-      if(pbd){
-        if(HIST_ALL && pbd.getAttribute("data-lazy")){
-          var seg = String(pk).split("_");
-          var cc = ((D.history[seg[0]] || {}).changes || [])[seg[1]];
-          if(cc){ pbd.innerHTML = provBody(seg[0], seg[1], cc); pbd.removeAttribute("data-lazy"); }
-        }
-        pbd.style.display = HIST_ALL ? "" : "none";
-      }
-    }
-  }
-  var tg2 = document.getElementById("hTogAll");
-  if(tg2){ tg2.textContent = HIST_ALL ? "全部收起" : "全部展开"; }
-}
 
 /* ---------- 视图切换 ---------- */
 function setView(v){
@@ -4277,6 +4316,269 @@ function openHistDetail(hi, ci, type, bi){
 
 /* ---------- 变更详情弹窗 ---------- */
 var curHist = null;
+
+
+/* ══════════ __HS_SEARCH_V1：历史变化全量模糊搜索（替代「全部展开」）══════════
+   索引粒度与 openHistDetail 完全一致：(hi, ci, type, bi)，因此任意命中条目
+   点击后直接复现原业务展示弹窗（逐字段前后对照 + 完整字段快照）。
+   可检索文本 = 业务名 + 省份 + 抓取时间 + 动作标签 + 修改前/后逐字段 +
+                新增/补录/下架快照 + 当前全量字段（histCurrentFull）。
+   模糊口径：去空白与常见标点、大小写无关；支持完整片段、空格分词 AND、
+              以及中文 n-gram 词序打乱命中。 */
+var HS = { idx:[], built:0, total:0, building:false, sig:"", q:"", hits:[],
+           shown:60, open:false, timer:null, lastMs:0 };
+function hsNorm(s){
+  return String(s == null ? "" : s).toLowerCase()
+    .replace(/[\u00a0\u200b-\u200f\ufeff·、，,。；;：:！!？?（）()\[\]【】"'~|]/g, "");
+}
+function hsGrams(s, n){
+  var out = [];
+  if(!s || s.length <= n){ return s ? [s] : out; }
+  for(var i = 0; i + n <= s.length; i++){ out.push(s.slice(i, i + n)); }
+  return out;
+}
+function hsObjText(o, out){
+  if(!o || typeof o !== "object"){ return; }
+  var f = (typeof cnFields === "function") ? cnFields(o) : o;
+  Object.keys(f).forEach(function(k){
+    out.push(String(k));
+    var v = f[k];
+    if(v == null){ return; }
+    out.push(typeof v === "object" ? JSON.stringify(v) : String(v));
+  });
+}
+function hsEntry(hi, ci, type, name, bi, c, h){
+  var out = [name, c.name || "", h.ts || "", KIND_LABEL[type] || type];
+  if(type === "mod"){
+    hsObjText((c.modified_before || {})[name], out);
+    hsObjText((c.modified_after || {})[name], out);
+    var rows = (c.modified_details || {})[name];
+    if(rows && rows.forEach){ rows.forEach(function(r){
+      if(r){ out.push(cnField(r.field || ""), String(r["from"] || ""), String(r.to || "")); }
+    }); }
+  } else if(type === "off"){
+    hsObjText((c.removed_details || {})[name], out);
+  } else {
+    hsObjText((c.added_details || {})[name], out);
+    hsObjText((c.restored_details || {})[name], out);
+  }
+  var af = (type === "mod") ? ((c.modified_after || {})[name] || null) : null;
+  hsObjText(histCurrentFull(name, c, af), out);
+  return { hi:hi, ci:ci, t:type, bi:bi, name:name, prov:c.name || "", ts:h.ts || "",
+           hay:hsNorm(out.join("\u0001")), nhay:hsNorm(name + " " + (c.name || "")) };
+}
+function hsSig(){
+  var hs = D.history || [];
+  return hs.length + "/" + (hs[0] && hs[0].ts ? hs[0].ts : "") + "/" +
+         Object.keys(HIST_CUR || {}).length;
+}
+function hsBuild(){
+  var hs = D.history || [];
+  HS.idx = []; HS.built = 0; HS.total = hs.length; HS.building = true;
+  function step(){
+    var end = Math.min(HS.built + 10, HS.total);
+    for(var hi = HS.built; hi < end; hi++){
+      var h = hs[hi]; if(!h || !h.changes){ continue; }
+      var rd = histRecDate(h.ts);
+      h.changes.forEach(function(c, ci){
+        var kinds = histKinds(c, rd);
+        KIND_ORDER.forEach(function(t){
+          (kinds[t] || []).forEach(function(name, bi){
+            try{ HS.idx.push(hsEntry(hi, ci, t, name, bi, c, h)); }catch(e){}
+          });
+        });
+      });
+    }
+    HS.built = end;
+    if(HS.built < HS.total){ setTimeout(step, 0); }
+    else {
+      HS.building = false;
+      var nowSig = hsSig();
+      if(nowSig !== HS.sig && HS.open){ HS.sig = nowSig; hsBuild(); return; }
+    }
+    if(HS.open){ if(HS.q){ hsRender(true); } else { hsMeta(); } }
+  }
+  setTimeout(step, 0);
+  hsMeta();
+}
+function hsMeta(){
+  var el = document.getElementById("hsMeta"); if(!el){ return; }
+  var dot = '<i class="hs-dot' + (HS.building ? " busy" : "") + '"></i>';
+  if(HS.building){
+    var pct = HS.total ? Math.round(HS.built * 100 / HS.total) : 0;
+    el.innerHTML = dot + '<span>正在建立全量索引 <b>' + pct + '%</b>（已索引 ' + fmt(HS.idx.length) + ' 条业务条例）</span>';
+    return;
+  }
+  if(!HS.q){
+    el.innerHTML = dot + '<span>已索引全部历史变化 <b>' + fmt(HS.idx.length) + '</b> 条业务条例</span>';
+  } else {
+    el.innerHTML = dot + '<span>命中 <b>' + fmt(HS.hits.length) + '</b> 条 / 全量 ' + fmt(HS.idx.length) +
+      ' 条 · ' + HS.lastMs + 'ms</span>';
+  }
+}
+function hsPartHit(hay, part){
+  if(!part){ return true; }
+  if(hay.indexOf(part) >= 0){ return true; }
+  var gs = hsGrams(part, 2);
+  if(gs.length < 2){ return false; }
+  var hit = 0;
+  for(var i = 0; i < gs.length; i++){ if(hay.indexOf(gs[i]) >= 0){ hit++; } }
+  var r = hit / gs.length;
+  return (r >= 0.65 && hit >= 2) || (gs.length === 2 && r >= 0.5 && hit >= 2);
+}
+function hsScore(e, q, qn, parts){
+  var hay = e.hay;
+  if(hay.indexOf(qn) >= 0){
+    return 1000 + (e.nhay.indexOf(qn) >= 0 ? 500 : 0) + (e.t === "mod" ? 40 : 0) -
+           Math.min(hay.indexOf(qn), 400) * 0.01 + (e.hi < 6 ? 12 : 0);
+  }
+  /* 词序无关，但不允许丢词：每个查询词都必须直接命中或高比例 n-gram 命中 */
+  var sum = 0, all = parts.length > 0;
+  for(var i = 0; i < parts.length; i++){
+    if(!hsPartHit(hay, parts[i])){ all = false; break; }
+    var p = hay.indexOf(parts[i]);
+    sum += p >= 0 ? p : 200;
+  }
+  if(all){
+    return 700 + (e.t === "mod" ? 30 : 0) + (e.nhay.indexOf(qn) >= 0 ? 200 : 0) -
+           Math.min(sum, 800) * 0.01 + (e.hi < 6 ? 10 : 0);
+  }
+  return 0;
+}
+function hsHi(s, terms){
+  s = String(s || "");
+  var ranges = [];
+  terms.forEach(function(t){
+    if(!t){ return; }
+    var low = s.toLowerCase(), p = 0, idx;
+    while((idx = low.indexOf(t, p)) >= 0){ ranges.push([idx, idx + t.length]); p = idx + t.length; }
+  });
+  if(!ranges.length){ return esc(s); }
+  ranges.sort(function(a, b){ return a[0] - b[0] || b[1] - a[1]; });
+  var merged = [];
+  ranges.forEach(function(r){
+    var last = merged[merged.length - 1];
+    if(last && r[0] <= last[1]){ last[1] = Math.max(last[1], r[1]); }
+    else { merged.push(r.slice()); }
+  });
+  var out = "", prev = 0;
+  merged.forEach(function(r){
+    out += esc(s.slice(prev, r[0])) + '<mark>' + esc(s.slice(r[0], r[1])) + '</mark>';
+    prev = r[1];
+  });
+  return out + esc(s.slice(prev));
+}
+function hsSnippet(e, qn, parts){
+  var hay = e.hay, pos = -1, used = "";
+  var terms = [qn].concat(parts);
+  for(var i = 0; i < terms.length; i++){
+    var t = terms[i]; if(!t){ continue; }
+    var p = hay.indexOf(t);
+    if(p >= 0){ pos = p; used = t; break; }
+  }
+  if(pos < 0){
+    var gs = hsGrams(qn, 2);
+    for(var j = 0; j < gs.length; j++){
+      var p2 = hay.indexOf(gs[j]);
+      if(p2 >= 0){ pos = p2; used = gs[j]; break; }
+    }
+  }
+  if(pos < 0){ return esc(hay.slice(0, 110).replace(/\u0001/g, " · ")) + (hay.length > 110 ? "…" : ""); }
+  var a = Math.max(0, pos - 34), b = Math.min(hay.length, pos + Math.max(used.length + 42, 62));
+  return (a > 0 ? "…" : "") + hsHi(hay.slice(a, b), [used].concat(parts)).replace(/\u0001/g, " · ") + (b < hay.length ? "…" : "");
+}
+function hsItemHtml(e, i, qn, parts){
+  var tc = HIST_TMAP[e.t] || ["变更", "p-mod"];
+  var nameHtml = hsHi(e.name, parts.length ? [qn].concat(parts) : []);
+  return '<button type="button" class="hs-item" data-hi="' + e.hi + '" data-ci="' + e.ci +
+    '" data-t="' + esc(e.t) + '" data-bi="' + e.bi + '" style="animation-delay:' + Math.min(i * 18, 180) + 'ms">' +
+    '<div class="hs-itop"><span class="hs-name">' + nameHtml + '</span>' +
+    '<span class="pill ' + tc[1] + '">' + tc[0] + '</span></div>' +
+    '<div class="hs-isub">' + esc(e.prov) + ' · ' + esc(e.ts) + '</div>' +
+    '<div class="hs-isnip">' + hsSnippet(e, qn, parts) + '</div></button>';
+}
+function hsRender(keepShown){
+  var box = document.getElementById("hsList"); if(!box){ return; }
+  if(!HS.q){
+    HS.hits = [];
+    box.innerHTML = '<div class="hs-empty">输入业务名称或任意字段文字，例如「光猫」「200元」「宽带 尊享」<br>' +
+      '文档内任意文字均可命中，词序不限；点击结果查看完整业务详情</div>';
+    hsMeta(); return;
+  }
+  var t0 = Date.now(), q = HS.q, qn = hsNorm(q);
+  var parts = q.toLowerCase().split(/[\s,，、;；|/]+/).map(hsNorm).filter(Boolean);
+  var hits = [], idx = HS.idx;
+  for(var i = 0; i < idx.length; i++){
+    var s = hsScore(idx[i], q, qn, parts);
+    if(s > 0){ hits.push({ e:idx[i], s:s }); }
+  }
+  hits.sort(function(a, b){
+    if(Math.abs(a.s - b.s) > 0.5){ return b.s - a.s; }
+    return String(a.e.ts) < String(b.e.ts) ? 1 : (String(a.e.ts) > String(b.e.ts) ? -1 : 0);
+  });
+  HS.hits = hits; HS.lastMs = Date.now() - t0;
+  if(!keepShown){ HS.shown = 60; }
+  hsPaint();
+  hsMeta();
+}
+function hsPaint(){
+  var box = document.getElementById("hsList"); if(!box){ return; }
+  var q = HS.q, qn = hsNorm(q);
+  var parts = q ? q.toLowerCase().split(/[\s,，、;；|/]+/).map(hsNorm).filter(Boolean) : [];
+  var hits = HS.hits, n = Math.min(HS.shown, hits.length);
+  var html = "";
+  for(var i = 0; i < n; i++){ html += hsItemHtml(hits[i].e, i, qn, parts); }
+  if(hits.length > n){
+    html += '<div class="hs-more" id="hsMore">继续显示剩余 ' + fmt(hits.length - n) + ' 条</div>';
+  }
+  if(!hits.length){
+    html = '<div class="hs-empty">没有找到包含「' + esc(q) + '」的历史变化业务条例<br>' +
+      (HS.building ? '索引仍在构建，请稍候再试' : '试试更短的关键词，或只输入字段中的几个字') + '</div>';
+  }
+  box.innerHTML = html;
+}
+function hsOpen(){
+  var pop = document.getElementById("hsPanel"), btn = document.getElementById("hSearchBtn");
+  if(!pop || !btn){ return; }
+  HS.open = true;
+  pop.hidden = false; pop.classList.remove("out");
+  btn.classList.add("on"); btn.setAttribute("aria-expanded", "true");
+  var sig = hsSig();
+  if(sig !== HS.sig || (!HS.idx.length && !HS.building)){ HS.sig = sig; hsBuild(); }
+  else { hsMeta(); }
+  if(!(D.history && D.history.length) && typeof loadHistory === "function"){
+    hsMeta();
+    loadHistory().then(function(){ if(HS.open){ hsOpen(); } });
+  }
+  setTimeout(function(){
+    var ip = document.getElementById("hsInput");
+    if(ip){ try{ ip.focus({preventScroll:true}); }catch(e){ ip.focus(); } }
+  }, 60);
+}
+function hsClose(){
+  var pop = document.getElementById("hsPanel"), btn = document.getElementById("hSearchBtn");
+  if(!pop){ return; }
+  HS.open = false;
+  if(btn){ btn.classList.remove("on"); btn.setAttribute("aria-expanded", "false"); }
+  pop.classList.add("out");
+  setTimeout(function(){ if(!HS.open){ pop.hidden = true; pop.classList.remove("out"); } }, 180);
+}
+document.addEventListener("input", function(e){
+  if(e.target && e.target.id === "hsInput"){
+    HS.q = (e.target.value || "").trim();
+    var c = document.getElementById("hsClear"); if(c){ c.hidden = !HS.q; }
+    if(HS.timer){ clearTimeout(HS.timer); }
+    HS.timer = setTimeout(function(){ hsRender(false); }, 90);
+  }
+}, false);
+document.addEventListener("keydown", function(e){
+  if(!HS.open){ return; }
+  if(e.key === "Escape"){ hsClose(); return; }
+  if(e.key === "Enter" && e.target && e.target.id === "hsInput"){
+    var first = document.querySelector("#hsList .hs-item");
+    if(first){ e.preventDefault(); first.click(); }
+  }
+}, false);
 
 function closeHist(){ document.getElementById("hmMask").classList.remove("on"); curHist = null; }
 function cmpHtml(bf, af, nDiff){
@@ -4906,7 +5208,28 @@ document.addEventListener("click", function(e){
   }
   /* 关闭按钮 */
   if(el.id === "mx" || el.id === "mOk"){ closeModal(); return; }
-  if(el.id === "hTogAll"){ histToggleAll(); return; }
+  if(HS.open && !(el.closest && (el.closest("#hsPanel") || el.closest("#hSearchBtn")))){ hsClose(); }
+  var hBtn = el.closest ? el.closest("#hSearchBtn") : null;
+  if(hBtn){ if(HS.open){ hsClose(); } else { hsOpen(); } return; }
+  if(el.id === "hsClose"){ hsClose(); return; }
+  if(el.id === "hsClear"){
+    var hi0 = document.getElementById("hsInput"); if(hi0){ hi0.value = ""; }
+    HS.q = ""; var hc = document.getElementById("hsClear"); if(hc){ hc.hidden = true; }
+    hsRender(false);
+    if(hi0){ try{ hi0.focus({preventScroll:true}); }catch(e){ hi0.focus(); } }
+    return;
+  }
+  if(el.id === "hsMore"){
+    HS.shown += 60; hsPaint(); return;
+  }
+  var hsIt = el.closest ? el.closest(".hs-item") : null;
+  if(hsIt){
+    hsClose();
+    openHistDetail(parseInt(hsIt.getAttribute("data-hi"), 10),
+      parseInt(hsIt.getAttribute("data-ci"), 10),
+      hsIt.getAttribute("data-t"), parseInt(hsIt.getAttribute("data-bi"), 10));
+    return;
+  }
   if(el.id === "histMore"){ histShowMore(); return; }
   var natBtn = el.closest ? el.closest("[data-nat]") : null;
   if(natBtn){ openNatOverview(natBtn); return; }

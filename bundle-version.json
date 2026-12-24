@@ -1,11 +1,11 @@
 {
-  "bundle_hash": "92cbe5cb",
-  "hash": "c1978c8e",
-  "version": "20261224T103455",
-  "updatedAt": "2026-12-24 10:34:55",
+  "bundle_hash": "ad535e5a",
+  "hash": "8db9a5c9",
+  "version": "20261224T110004",
+  "updatedAt": "2026-12-24 11:00:04",
   "note": "四站整体框架长效缓存包：首次打开流式解压 site-bundle.zip 落盘，之后仅载入流式增量压缩包",
   "files": 55,
-  "size": 683635,
+  "size": 702888,
   "sites": {
     "mobile": {
       "updated": "2026-12-24 10:27:14",
