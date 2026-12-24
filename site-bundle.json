@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "4515f04c",
+  "hash": "077a2879",
   "size": 746001,
   "files": 57,
-  "generated_at": "2026-12-24 16:32:35",
+  "generated_at": "2026-12-24 17:09:44",
   "sites": {
     "mobile": {
       "updated": "2026-12-24 16:23:03",
@@ -61,7 +61,7 @@
     {
       "path": "data/announce.json",
       "size": 93988,
-      "hash": "88f2a002"
+      "hash": "482ec556"
     },
     {
       "path": "data/announce/anhui.json",
@@ -3281,7 +3281,7 @@
     {
       "path": "data/hist_full_status.json",
       "size": 922,
-      "hash": "72efc7a0"
+      "hash": "4e63d39c"
     },
     {
       "path": "data/history.json",
@@ -3610,8 +3610,8 @@
     },
     {
       "path": "data/ppacks/manifest.json",
-      "size": 3283,
-      "hash": "91b4c6bc"
+      "size": 3290,
+      "hash": "15db32dc"
     },
     {
       "path": "data/ppacks/neimenggu.json.gz",
@@ -42496,7 +42496,7 @@
     {
       "path": "dx/data/ppacks/manifest.json",
       "size": 3256,
-      "hash": "e43edfb5"
+      "hash": "a39689a2"
     },
     {
       "path": "dx/data/ppacks/neimenggu.json.gz",
@@ -43506,7 +43506,7 @@
     {
       "path": "gd/data/ppacks/manifest.json",
       "size": 3219,
-      "hash": "99b61b3a"
+      "hash": "c990c720"
     },
     {
       "path": "gd/data/ppacks/neimenggu.json.gz",
@@ -44556,7 +44556,7 @@
     {
       "path": "lt/data/ppacks/manifest.json",
       "size": 3293,
-      "hash": "642353bb"
+      "hash": "1d7f3d68"
     },
     {
       "path": "lt/data/ppacks/neimenggu.json.gz",
