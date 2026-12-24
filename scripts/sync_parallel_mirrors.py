@@ -116,11 +116,15 @@ def expected(site_key, meta, cfg):
     files = {rel: {"bytes": os.path.getsize(src), "sha": sha_of(src)}
              for rel, src in paths.items()}
 
+    mesh = read_json(os.path.join(ROOT, "peer-mesh.json")) or {}
+    ledger_rev = str(mesh.get("ledger_rev") or "")
+    mesh_rev = str(mesh.get("mesh_rev") or "")
     state = {
-        "v": 22, "site": site_key, "repo": meta["repo"],
+        "v": 24, "site": site_key, "repo": meta["repo"],
         "rev": str(p.get("rev") or ""), "pack": os.path.basename(p["file"]),
         "bytes": os.path.getsize(pack_path),
         "version": str(m.get("version") or ""),
+        "ledger_rev": ledger_rev, "mesh_rev": mesh_rev,
         "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "files": files,
     }
@@ -172,6 +176,14 @@ def sync_site(site_key, meta, cfg, lines, apply_mode):
     if not line:
         return False, "线路配置缺失"
     cur = remote_state(line, line.get("probe") or "parallel.json")
+    # V24 防回退保护：若镜像上的数据版本新于本工作副本（本地尚未对齐最新运营提交），
+    # 拒绝用旧包覆盖加速仓，避免全量抓取期间把线上新数据回退。
+    def _vnum(x):
+        return "".join(c for c in str(x or "") if c.isdigit())[:14]
+    if cur and _vnum(cur.get("version")) > _vnum(manifest.get("version")):
+        print("[parallel-mirror] %s 镜像数据新于主仓工作副本（镜像 %s > 本地 %s），拒绝回退"
+              % (site_key, cur.get("version"), manifest.get("version")))
+        return False, "本地主仓工作副本落后，拒绝回退镜像"
     # V23：整体指纹一致才算同步完成；旧台账没有 fingerprint，必然触发一次升级推送
     if cur and cur.get("fingerprint") == state["fingerprint"]:
         print("[parallel-mirror] %s 镜像已是 %s/%s（%d 文件），跳过"
@@ -217,6 +229,33 @@ def sync_site(site_key, meta, cfg, lines, apply_mode):
             shutil.copyfile(src, dst)
         with open(os.path.join(td, d, "parallel.json"), "w", encoding="utf-8") as f:
             json.dump(state, f, ensure_ascii=False, separators=(",", ":"))
+        # V24 五仓互联：同步全网哈希清单与互联汇总，并写本仓互认回执。
+        # 四仓均持有完整 stream-hashes.txt / peer-mesh.json，既可作为独立清单线路，
+        # 又通过 peer-status.json 向主仓回传自身包哈希与所见其余四仓状态，形成闭环沟通。
+        ledger_src = os.path.join(ROOT, "stream-hashes.txt")
+        mesh_src = os.path.join(ROOT, "peer-mesh.json")
+        if os.path.isfile(ledger_src):
+            shutil.copyfile(ledger_src, os.path.join(td, "stream-hashes.txt"))
+        if os.path.isfile(mesh_src):
+            shutil.copyfile(mesh_src, os.path.join(td, "peer-mesh.json"))
+        mesh = read_json(mesh_src) or {}
+        peers = {}
+        for skey, smeta in (cfg.get("sites") or {}).items():
+            if skey == site_key:
+                continue
+            pinfo = (mesh.get("peers") or {}).get(smeta["repo"]) or {}
+            peers[smeta["repo"]] = pinfo.get("hash") or ""
+        status = {
+            "v": 24, "repo": meta["repo"], "site": site_key,
+            "pack": state["pack"], "hash": sha_of(pack_path)[:12],
+            "rev": state["rev"], "fingerprint": state["fingerprint"],
+            "seen_ledger": state.get("ledger_rev") or "",
+            "seen_mesh": state.get("mesh_rev") or "",
+            "peers": peers,
+            "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        with open(os.path.join(td, d, "peer-status.json"), "w", encoding="utf-8") as f:
+            json.dump(status, f, ensure_ascii=False, separators=(",", ":"))
         git(["add", "-A"], cwd=td)
         msg = "mirror: %s %s/%s f%s" % (site_key, state["pack"], state["rev"],
                                         state["fingerprint"][:8])

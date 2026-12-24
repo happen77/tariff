@@ -552,6 +552,11 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname === BUNDLE_STATE || url.pathname === BUNDLE_ZIP) return;
 
   /* 框架版本指纹与清单必须实时：本地/线上不一致时由守卫显式部署新框架包 */
+  /* V24 五仓流式包哈希清单与互联汇总必须实时：打开网页后按 CURRENT 哈希比对下发更新包 */
+  if (/\/stream-hashes\.txt$/.test(url.pathname) || /\/peer-mesh\.json$/.test(url.pathname)) {
+    event.respondWith(networkFirst(request, url));
+    return;
+  }
   if (/\/(framework|site-bundle|version-days|parallel-sources)\.json$/.test(url.pathname)
       || /\/bundle-version\.json$/.test(url.pathname)
       || /\/version\.json$/.test(url.pathname)

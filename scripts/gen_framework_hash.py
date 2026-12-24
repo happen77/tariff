@@ -30,7 +30,8 @@ PLACEHOLDER = "__FRAMEWORK_HASH__"
 FRAMEWORK_FILES = [
     "index.html", "sw.js", "line-router.js", "update-client.js", "ppack-client.js",
     "content-cache.js", "html-setters-polyfill.js", "template-for-polyfill.js", "partial-stream.js",
-    "prefetch.js", "framework-guard.js", "history-pack-client.js", "refresh-gate.js", "manifest.json", "version.json",
+    "prefetch.js", "framework-guard.js", "history-pack-client.js", "refresh-gate.js",
+    "stream-hash-client.js", "manifest.json", "version.json",
     "nav.html", "push-center.html",
     "lt/index.html", "lt/sw.js", "lt/version.json",
     "dx/index.html", "dx/sw.js", "dx/version.json",
