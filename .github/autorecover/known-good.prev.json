@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-24T16:41:46Z",
+  "updated": "2026-12-24T17:06:09Z",
   "files": {
     "data/latest.json": {
       "sha": "00a6b6b916a2b5dd4906a32e9c98a5ef25b977b6",
@@ -237,8 +237,8 @@
       "metrics": {
         "size": 4004
       },
-      "at": "2026-12-24T10:53:15Z",
-      "commit": "e1c78cb8365dc5e77ab0f9caf237ee224a9a5817"
+      "at": "2026-12-24T17:06:09Z",
+      "commit": "c20c6c01d9c5cdf53e339dc74d9c9d8d2bf3bc97"
     },
     ".github/workflows/build-watchdog.yml": {
       "sha": "5db037727c775b28e1e4d0bc7b38d20c8e8283e0",
@@ -246,8 +246,8 @@
       "metrics": {
         "size": 17969
       },
-      "at": "2026-12-24T10:53:15Z",
-      "commit": "e1c78cb8365dc5e77ab0f9caf237ee224a9a5817"
+      "at": "2026-12-24T17:06:09Z",
+      "commit": "c20c6c01d9c5cdf53e339dc74d9c9d8d2bf3bc97"
     },
     ".github/workflows/prov-commit-worker.yml": {
       "sha": "d5286a428f8853102dc5da0f392fea4cd01ad934",
@@ -304,5 +304,5 @@
       "commit": "3b5aa9e6a97f43a7637b2b3b04ad489fc5fd4705"
     }
   },
-  "head": "023998ae62df9920b5797a8c4d133c828ec7a519"
+  "head": "c20c6c01d9c5cdf53e339dc74d9c9d8d2bf3bc97"
 }
