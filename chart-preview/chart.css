@@ -1,0 +1,134 @@
+/* 柱状图优化预览 · 共用样式
+   桌面：槽位最小 48px；移动：固定 46px 一屏约 7 天，横向滑动带阻尼感 */
+:root{
+  --bg:#eef2f9; --card:#fff; --tx:#1e2a44; --tx2:#3a4a66; --muted:#7c8aa5;
+  --grid:#e7ebf2; --zebra:#f5f8ff; --week:#cdd8ea; --today:#2f6bff; --todaybg:#eef4ff;
+  --add:#0ea47c; --del:#e11d48; --shadow:0 18px 48px rgba(30,52,100,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--tx); font-family:-apple-system,BlinkMacSystemFont,
+  "PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased; padding:20px;
+}
+.preview-card{
+  position:relative; background:var(--card); border-radius:24px; box-shadow:var(--shadow);
+  padding:26px 30px 18px; overflow:hidden; animation:cardIn .6s cubic-bezier(.22,1,.36,1) both;
+}
+.preview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.preview-title{font-size:26px;font-weight:800;letter-spacing:.2px;line-height:1.3;
+  animation:headIn .55s cubic-bezier(.22,1,.36,1) .06s both}
+.preview-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:none}
+.legend{display:flex;align-items:center;gap:22px;font-size:13.5px;font-weight:700;color:var(--tx2);
+  animation:headIn .55s ease .14s both}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.legend .g{background:var(--add)} .legend .r{background:var(--del)}
+.today-flag{font-size:15px;font-weight:800;color:var(--today);letter-spacing:.5px;
+  animation:headIn .55s ease .22s both}
+body[data-view="mobile"]{padding:10px}
+body[data-view="mobile"] .preview-card{padding:16px 14px 14px;border-radius:22px}
+body[data-view="mobile"] .preview-title{font-size:16px}
+body[data-view="mobile"] .legend,body[data-view="mobile"] .today-flag{display:none}
+body[data-view="mobile"] .fade-right{width:36px}
+
+/* ── 滚动容器与右侧渐隐 ── */
+.chart-scroll{
+  position:relative; overflow-x:auto; overflow-y:hidden;
+  -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
+  scrollbar-width:none; touch-action:pan-x pan-y; cursor:grab;
+}
+.chart-scroll.dragging{cursor:grabbing}
+.chart-scroll::-webkit-scrollbar{display:none}
+.chart-scroll svg{display:block;max-width:none;will-change:transform}
+.fade-right{
+  position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.72));
+  opacity:1;transition:opacity .38s ease;
+}
+.fade-right::after{
+  content:'›';position:absolute;right:9px;top:50%;transform:translateY(-50%);
+  font-size:26px;font-weight:700;color:#93a6c6;animation:nudge 1.9s ease-in-out infinite;
+}
+.fade-right.hidden{opacity:0}
+.chart-scroll::before{
+  content:'';position:absolute;top:0;left:0;bottom:0;width:34px;pointer-events:none;z-index:2;
+  background:linear-gradient(90deg,rgba(255,255,255,.92),rgba(255,255,255,0));
+  opacity:0;transition:opacity .38s ease;
+}
+.chart-scroll.scrolled::before{opacity:1}
+
+/* ── SVG 动画 ── */
+.t-zebra,.t-week,.t-grid,.t-todaybg,.t-group{animation:fadeIn .7s ease both}
+.t-bar{transform-box:fill-box;transform-origin:center bottom;
+  animation:grow .72s cubic-bezier(.22,1,.36,1) both}
+.t-val{animation:valIn .5s cubic-bezier(.22,1,.36,1) both}
+.t-ax{animation:fadeIn .6s ease .18s both}
+.t-hit{fill:transparent;cursor:pointer;transition:fill .2s ease}
+.t-hit:hover{fill:rgba(47,107,255,.055)}
+.t-todaylab{animation:pop .55s cubic-bezier(.22,1,.36,1) .5s both}
+.t-todaybg{animation:todayPulse 3.2s ease-in-out 1s infinite}
+/* __TREND_V15_SMOOTH：无限呼吸独立合成，动画定义与时长不变 */
+.t-todaybg{will-change:opacity}
+.t-group-title{font-size:11px;font-weight:800;fill:var(--muted);letter-spacing:.4px}
+
+/* ── 年月分段标注：完整「YYYY年M月」，未来/跨年段蓝底醒目 ── */
+.t-monthlab{animation:valIn .5s cubic-bezier(.22,1,.36,1) both}
+.t-monthlab rect{fill:rgba(127,159,191,.10);stroke:rgba(127,159,191,.22);stroke-width:1}
+.t-monthlab text{font-size:10.5px;font-weight:800;fill:var(--muted);letter-spacing:.2px}
+.t-monthlab.emph rect{fill:rgba(47,107,255,.14);stroke:rgba(47,107,255,.45)}
+.t-monthlab.emph text{fill:var(--today)}
+.t-monthlab.cross rect{fill:var(--today);stroke:var(--today)}
+.t-monthlab.cross text{fill:#fff}
+.t-yearline{animation:fadeIn .7s ease both}
+/* __TREND_V13_RANGE：滑动时点亮当前所在的年月分段标签（沿用原胶囊色系） */
+.t-monthlab.cur rect{stroke-width:2;stroke:var(--muted)}
+.t-monthlab.cur text{fill:var(--tx)}
+.t-monthlab.emph.cur rect{stroke:var(--today)}
+.t-monthlab.emph.cur text{fill:var(--today)}
+.t-monthlab.cross.cur rect{stroke:#1b47c9;stroke-width:2}
+.t-monthlab.cross.cur text{fill:#fff}
+.t-range{animation:fadeIn .7s ease both}
+.t-range rect{fill:rgba(127,159,191,.12)}
+.t-range text{font-size:11.5px;font-weight:800;fill:var(--muted);letter-spacing:.3px}
+.t-range.cross rect{fill:var(--today)}
+.t-range.cross text{fill:#fff}
+
+/* ── 当日信息卡：上下架业务 + 资费套餐 ── */
+.day-info{
+  position:absolute;right:26px;bottom:22px;width:min(330px,calc(100% - 48px));
+  background:rgba(255,255,255,.97);border:1px solid #e3e9f5;border-radius:16px;
+  box-shadow:0 14px 38px rgba(30,52,100,.18);padding:14px 16px;
+  opacity:0;transform:translateY(10px) scale(.97);pointer-events:none;
+  transition:opacity .28s ease,transform .28s cubic-bezier(.22,1,.36,1);z-index:5;
+}
+.day-info.on{opacity:1;transform:none;pointer-events:auto}
+.di-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.di-h b{font-size:14px;font-weight:800}
+.di-x{border:0;background:#f1f4fa;width:24px;height:24px;border-radius:8px;cursor:pointer;
+  color:#657698;font-size:15px;line-height:1}
+.di-row{display:flex;gap:8px;margin-bottom:8px}
+.di-c{flex:1;text-align:center;background:#f5f8ff;border-radius:10px;padding:7px 4px}
+.di-c .n{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.di-c .l{font-size:10.5px;color:var(--muted);font-weight:700;margin-top:1px}
+.di-c.a .n{color:var(--add)} .di-c.d .n{color:var(--del)} .di-c.p .n{color:var(--tx2)}
+.di-t{font-size:11px;color:var(--muted);font-weight:700;margin:2px 0 5px}
+.di-s{font-size:11px;color:var(--tx2);line-height:1.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-view="mobile"] .day-info{right:16px;bottom:16px;width:calc(100% - 32px)}
+
+@keyframes cardIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes headIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes valIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes todayPulse{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes nudge{0%,100%{transform:translateY(-50%) translateX(0)}50%{transform:translateY(-50%) translateX(-5px)}}
+/* 静态快照开关（?static=1）：仅用于导出 PNG，正常浏览保留全套动画 */
+body.no-anim *,body.no-anim *::before,body.no-anim *::after{
+  animation:none!important;transition:none!important
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important}
+}

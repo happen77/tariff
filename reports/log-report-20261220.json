@@ -1,0 +1,211 @@
+{
+  "repo": "rdtscx/tariff",
+  "since": "2026-12-12T00:00:00+00:00",
+  "until": "2026-12-20T19:11:54.676127+00:00",
+  "runs": 2000,
+  "by_name": {
+    "Log File Audit & Report": 1,
+    "pages build and deployment": 624,
+    "Announce Sync": 39,
+    "Ops Heartbeat": 67,
+    "Mobile Heartbeat": 66,
+    "Fetch Status": 396,
+    "History Day Packs & Version Days": 375,
+    "Build Watchdog": 134,
+    "Framework Hash & Site Bundle": 19,
+    "Mobile Fetch & Build": 65,
+    "Unicom Fetch & Build": 64,
+    "Tariff Notify": 10,
+    "GB Fetch & Build": 67,
+    "Telecom Fetch & Build": 62,
+    "Sync Source Zip": 11
+  },
+  "by_conclusion": {
+    "None": 3,
+    "success": 1325,
+    "cancelled": 643,
+    "failure": 29
+  },
+  "bugs": {
+    "TIMEOUT": [
+      "=== beijing 完成，用时 282.8s ===",
+      "=== hebei 完成，用时 1177.8s ===",
+      "=== hebei 完成，用时 180.8s ===",
+      "=== beijing 完成，用时 129.8s ==="
+    ],
+    "STEP_FAIL": [
+      "##[error]Process completed with exit code 1."
+    ]
+  },
+  "details": [
+    {
+      "id": 50594541077,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-20T07:05:46Z",
+      "main_count": 12
+    },
+    {
+      "id": 50583532713,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-20T04:59:33Z",
+      "main_count": 13
+    },
+    {
+      "id": 50576502221,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-20T03:36:48Z",
+      "main_count": 13
+    },
+    {
+      "id": 50574294298,
+      "name": "Fetch Status",
+      "conclusion": "failure",
+      "created_at": "2026-12-20T03:11:59Z",
+      "main_count": 12
+    },
+    {
+      "id": 50562114000,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-20T00:56:44Z",
+      "main_count": 13
+    },
+    {
+      "id": 50509663356,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-19T16:14:00Z",
+      "main_count": 13
+    },
+    {
+      "id": 50481522466,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-19T11:25:11Z",
+      "main_count": 13
+    },
+    {
+      "id": 50473357403,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-19T09:56:25Z",
+      "main_count": 13
+    },
+    {
+      "id": 50460654378,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-19T07:36:15Z",
+      "main_count": 13
+    },
+    {
+      "id": 50377549832,
+      "name": "pages build and deployment",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T20:02:06Z",
+      "main_count": 22
+    },
+    {
+      "id": 50377538453,
+      "name": "History Day Packs & Version Days",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T20:02:02Z",
+      "main_count": 12
+    },
+    {
+      "id": 50377524368,
+      "name": "History Day Packs & Version Days",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T20:01:57Z",
+      "main_count": 12
+    },
+    {
+      "id": 50339841999,
+      "name": "Mobile Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T16:36:14Z",
+      "main_count": 22
+    },
+    {
+      "id": 50319173267,
+      "name": "Mobile Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T14:47:48Z",
+      "main_count": 22
+    },
+    {
+      "id": 50312861650,
+      "name": "Mobile Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T14:13:22Z",
+      "main_count": 22
+    },
+    {
+      "id": 50292599421,
+      "name": "Mobile Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T12:11:35Z",
+      "main_count": 22
+    },
+    {
+      "id": 50274893926,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T10:20:04Z",
+      "main_count": 13
+    },
+    {
+      "id": 50273206247,
+      "name": "Mobile Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T10:09:50Z",
+      "main_count": 22
+    },
+    {
+      "id": 50251859945,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-18T07:53:23Z",
+      "main_count": 13
+    },
+    {
+      "id": 50040044313,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-17T11:15:28Z",
+      "main_count": 12
+    },
+    {
+      "id": 50010169258,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-17T08:27:04Z",
+      "main_count": 13
+    },
+    {
+      "id": 50009491271,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-17T08:23:01Z",
+      "main_count": 13
+    },
+    {
+      "id": 49995745985,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-17T06:52:52Z",
+      "main_count": 13
+    },
+    {
+      "id": 49972083490,
+      "name": "Unicom Fetch & Build",
+      "conclusion": "failure",
+      "created_at": "2026-12-17T03:59:55Z",
+      "main_count": 13
+    }
+  ],
+  "report": "reports/log-report-20261220.md"
+}

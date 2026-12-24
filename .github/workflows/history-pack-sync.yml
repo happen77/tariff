@@ -1,0 +1,214 @@
+name: History Day Packs & Version Days
+# 自动触发脚本：主站与三个子站点只要有新的「变化历史更新小压缩包」就执行一次。
+#   1) 把四站各自的 history.json + hist 详情分片，按天打成小压缩包
+#      <site>/data/hpacks/day-YYYYMMDD.json.gz，并刷新 <site>/data/hpacks/manifest.json；
+#   2) 重打 site-bundle 内容索引 → 任一站点的新小包都会改变框架哈希前八位
+#      版本号（framework.json + 主站关于页「版本号：xxxxxxxx」）；
+#   3) 把当天版本号写入 30 天轮更台账 version-days.json（按天记录、超出 30 天
+#      轮更删除最老一天），前端据此流式补齐近 7 天「空缺版本号」的小包；
+#   4) 幂等自检后提交产物，内容无变化则跳过提交，不会自触发死循环。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/history.json'
+      - 'data/hist/**'
+      - 'data/hpacks/**'
+      - 'lt/data/history.json'
+      - 'lt/data/hist/**'
+      - 'lt/data/hpacks/**'
+      - 'dx/data/history.json'
+      - 'dx/data/hist/**'
+      - 'dx/data/hpacks/**'
+      - 'gd/data/history.json'
+      - 'gd/data/hist/**'
+      - 'gd/data/hpacks/**'
+      - 'version-days.json'
+      - 'data/hist_full_status.json'
+      - 'scripts/build_history_packs.py'
+      - 'scripts/build_history_full.py'
+      - 'scripts/sync_history_full.py'
+      - 'scripts/watchdog_hist_full.py'
+      - 'scripts/gen_version_days.py'
+      - '.github/workflows/history-pack-sync.yml'
+      - '.github/workflows/hist-full-watchdog.yml'
+  # 四个 build 工作流用 GITHUB_TOKEN 推送，不会触发 push 型工作流；
+  # 用 workflow_run 在其完成后自动重打当天小包与版本号台账，保证
+  # 「主站和三个子站点只要有更新内容小压缩包就执行一次」。
+  workflow_run:
+    workflows: ["Mobile Fetch & Build", "Unicom Fetch & Build",
+                "Telecom Fetch & Build", "GB Fetch & Build"]
+    types: [completed]
+    branches: [main]
+  # 兜底：workflow_run 在 GITHUB_TOKEN 派发的运行上会被 GitHub 抑制，
+  # push(paths) 同样不会由 GITHUB_TOKEN 的推送触发；四个 build 与 Fetch Status
+  # 结束时都会显式 dispatch 本工作流，这里再加一层定时兜底，避免派发丢失后
+  # 当天小包/版本号台账/框架哈希长期停更（主站变化历史永远加载不出新记录）。
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: framework-bundle
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 历史详情分片自愈（恢复被并行产物覆写的空分片）
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # 并行抓取历史事故会把 <site>/data/hist 分片覆写成 {}；从 git 历史
+          # 找回内容（幂等、只补不改），随后重新打包小包，详情即可恢复展示。
+          python3 scripts/heal_history_shards.py --apply --limit 40
+
+      - name: 全国性业务跨省重复历史自愈（幂等收敛）
+        continue-on-error: true
+        run: |
+          # 全国性（集团/全网）业务的变化只保留在全国栏并登记涉及省份；
+          # 某次并行产物若把全国项又写进省栏，这里自动收回，避免历史复发刷屏。
+          python3 scripts/cleanup_national_duplicates.py --apply
+
+      - name: 同轮变化历史收敛自愈（每轮次只保留一条）
+        continue-on-error: true
+        run: |
+          # 旧链路遗留 / 某次并行产物若又在同一 2 小时轮次写入多条历史，
+          # 这里按轮次合并成一条并迁移详情分片（幂等），避免刷屏复发。
+          python3 scripts/collapse_round_history.py --apply
+
+      - name: 变化历史业务事件去重自愈（各类标签跨记录只记一次）
+        continue-on-error: true
+        run: |
+          # 同一业务在同一标签下只保留首次出现：已下线业务不再于第二轮
+          # 抓取重复挂「下架」，新增/修改/恢复标签同理；详情分片、
+          # 最近 7 天摘要与版本指纹同步刷新，随后重打小包保证前端一致。
+          python3 scripts/dedup_history_business.py --apply
+
+      - name: 生成四站变化历史小包并轮更 30 天版本号台账
+        run: |
+          set -e
+          python3 scripts/build_history_packs.py
+          python3 scripts/build_history_full.py
+          # V21：写入灯塔台账（每站包 sha256 / 源最新 ts / 按小时心跳），
+          # 供全量包看门狗判定「抓取后有没有漏压进包」；幂等，内容不变不重写。
+          python3 scripts/sync_history_full.py --apply
+          python3 scripts/build_site_bundle.py
+          python3 scripts/gen_framework_hash.py
+          python3 scripts/gen_version_days.py
+          # 两轮收敛：写版本号 → 重打包 → 重算哈希 → 重记台账
+          python3 scripts/build_site_bundle.py
+          python3 scripts/gen_framework_hash.py
+          python3 scripts/gen_version_days.py
+
+      - name: 自检（四站小包可解压、版本台账 30 天、四页哈希一致）
+        run: |
+          set -e
+          python3 scripts/build_history_packs.py --check
+          python3 scripts/build_history_full.py --check
+          python3 scripts/sync_history_full.py --check
+          python3 scripts/gen_framework_hash.py --check
+          python3 - <<'PY'
+          import json, re, zipfile, pathlib
+          fw = json.load(open('framework.json', encoding='utf-8'))
+          vd = json.load(open('version-days.json', encoding='utf-8'))
+          bm = json.load(open('site-bundle.json', encoding='utf-8'))
+          assert re.fullmatch(r'[0-9a-f]{8}', fw['hash']), '框架版本号非 8 位'
+          assert re.fullmatch(r'[0-9a-f]{8}', bm['hash']), '站点包哈希非 8 位'
+          assert vd['latest'] == fw['hash'], '台账当天版本号与主站不一致'
+          days = vd['days']
+          assert 1 <= len(days) <= 30, '30 天轮更台账长度异常'
+          assert days[0]['hash'] == fw['hash'], '台账首项不是当天版本号'
+          assert len({d['day'] for d in days}) == len(days), '台账存在重复天'
+          assert [d['day'] for d in days] == sorted((d['day'] for d in days), reverse=True), '台账未按天倒序'
+          for p in ['index.html', 'lt/index.html', 'dx/index.html', 'gd/index.html']:
+              h = re.search(r'data-fw-hash="([0-9a-f]{8})"', pathlib.Path(p).read_text('utf-8'))
+              assert h and h.group(1) == fw['hash'], '%s 本地哈希与 framework.json 不一致' % p
+          ab = pathlib.Path('index.html').read_text('utf-8')
+          assert 'id="fwHash">%s<' % fw['hash'] in ab, '关于页版本号未补齐'
+          for d in ['', 'lt/', 'dx/', 'gd/']:
+              m = json.load(open(d + 'data/hpacks/manifest.json', encoding='utf-8'))
+              assert m['days'] and len(m['days']) <= 30, (d, '近 30 天轮更窗口异常')
+              assert sum(x['count'] for x in m['days'] + m['archive']) == m['count']
+          z = zipfile.ZipFile('site-bundle.zip')
+          assert z.testzip() is None, '站点包损坏'
+          print('[hist-pack-check] 版本', fw['hash'], '| 台账', len(days), '天 | 索引', len(bm['contents']), '项')
+          PY
+
+      - name: 提交产物
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git config user.name "tariff-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add framework.json site-bundle.json site-bundle.zip version-days.json \
+                  index.html lt/index.html dx/index.html gd/index.html \
+                  data/hpacks lt/data/hpacks dx/data/hpacks gd/data/hpacks \
+                  data/hist lt/data/hist dx/data/hist gd/data/hist \
+                  data/hist_full.json lt/data/hist_full.json dx/data/hist_full.json gd/data/hist_full.json \
+                  data/hist_full_status.json \
+                  data/history.json data/history_recent.json data/history_version.json \
+                  lt/data/history.json lt/data/history_version.json \
+                  dx/data/history.json dx/data/history_version.json \
+                  gd/data/history.json gd/data/history_version.json
+          BAD="$(git diff --cached --name-only | grep -vE '^(framework\.json|site-bundle\.json|site-bundle\.zip|version-days\.json|(index\.html|lt/index\.html|dx/index\.html|gd/index\.html)|((lt|dx|gd)/)?data/(hpacks|hist)/|((lt|dx|gd)/)?data/(history\.json|history_recent\.json|history_version\.json|hist_full\.json|hist_full_status\.json))' || true)"
+          if [ -n "$BAD" ]; then echo "::error::检测到非预期文件被暂存，已中止"; echo "$BAD"; exit 1; fi
+          if git diff --cached --quiet; then
+            echo "内容无变化，跳过提交"
+            exit 0
+          fi
+          HASH="$(python3 -c "import json;print(json.load(open('framework.json'))['hash'])")"
+          git commit -q -m "chore(hist-packs): 四站变化历史小包 + 30天版本号台账 $HASH"
+          PUSHED=0
+          # 分省分散抓取后每 2 小时有 129 次单板块提交，派生同步的 push
+          # 极易撞上并发写：5 次重试曾连续耗尽并让本工作流失败（19:42、19:45）。
+          # 提高到 12 次并加抖动退避，让汇总产物最终一致地追上抓取节拍。
+          for i in $(seq 1 12); do
+            if git push origin main; then echo "已推送 $HASH"; PUSHED=1; break; fi
+            echo "[warn] push 失败，重新对齐后重试 ($i/12)"
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+            # reset --hard 会丢掉上面两个自愈脚本的收敛结果；冲突重试必须
+            # 重新收敛，否则重试提交会用旧的多条历史覆盖回线上（曾导致
+            # 240 条 / 12 个多记录轮次复活）。
+            python3 scripts/cleanup_national_duplicates.py --apply
+            python3 scripts/collapse_round_history.py --apply
+            python3 scripts/build_history_packs.py
+            python3 scripts/build_history_full.py
+            python3 scripts/sync_history_full.py --apply
+            python3 scripts/build_site_bundle.py
+            python3 scripts/gen_framework_hash.py
+            python3 scripts/gen_version_days.py
+            python3 scripts/build_site_bundle.py
+            python3 scripts/gen_framework_hash.py
+            python3 scripts/gen_version_days.py
+            git add framework.json site-bundle.json site-bundle.zip version-days.json \
+                    index.html lt/index.html dx/index.html gd/index.html \
+                    data/hpacks lt/data/hpacks dx/data/hpacks gd/data/hpacks \
+                    data/hist lt/data/hist dx/data/hist gd/data/hist \
+                    data/hist_full.json lt/data/hist_full.json dx/data/hist_full.json gd/data/hist_full.json \
+                    data/hist_full_status.json \
+                    data/history.json data/history_recent.json data/history_version.json \
+                    lt/data/history.json lt/data/history_version.json \
+                    dx/data/history.json dx/data/history_version.json \
+                    gd/data/history.json gd/data/history_version.json
+            BAD="$(git diff --cached --name-only | grep -vE '^(framework\.json|site-bundle\.json|site-bundle\.zip|version-days\.json|(index\.html|lt/index\.html|dx/index\.html|gd/index\.html)|((lt|dx|gd)/)?data/(hpacks|hist)/|((lt|dx|gd)/)?data/(history\.json|history_recent\.json|history_version\.json|hist_full\.json|hist_full_status\.json))' || true)"
+            if [ -n "$BAD" ]; then echo "::error::重试时检测到非预期文件，已中止"; echo "$BAD"; exit 1; fi
+            git commit -q -m "chore(hist-packs): 四站变化历史小包 retry$i" || true
+            sleep $((6 + RANDOM % 9))
+          done
+          [ "$PUSHED" -eq 1 ] || { echo "::error::多次推送失败"; exit 1; }

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>柱状图优化预览 · 桌面</title>
+<link rel="stylesheet" href="chart.css">
+</head>
+<body data-view="desktop">
+<div class="preview-card">
+  <div class="preview-head">
+    <div class="preview-title">每日总上下线业务趋势 · 全部省份</div>
+    <div class="preview-right">
+      <div class="legend"><span><i class="g"></i>上架（含预计）</span><span><i class="r"></i>下架</span></div>
+    </div>
+  </div>
+  <!-- 已移除框选的两行说明文字；可滑动性由右侧渐隐提示与阻尼滚动表达 -->
+  <div class="chart-scroll" id="chartScroll"></div>
+  <div class="day-info" id="dayInfo">
+    <div class="di-h"><b id="diTitle">当日业务</b><button class="di-x" id="diX" aria-label="关闭">×</button></div>
+    <div class="di-row">
+      <div class="di-c a"><div class="n" id="diAdd">0</div><div class="l">上架</div></div>
+      <div class="di-c d"><div class="n" id="diDel">0</div><div class="l">下架</div></div>
+      <div class="di-c p"><div class="n" id="diPlan">0</div><div class="l">资费套餐</div></div>
+    </div>
+    <div id="diSamples"></div>
+  </div>
+</div>
+<script src="chart.js"></script>
+</body>
+</html>
