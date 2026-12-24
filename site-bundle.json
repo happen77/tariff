@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "d6b8f140",
-  "size": 746136,
-  "files": 56,
-  "generated_at": "2026-12-24 15:27:49",
+  "hash": "ea21e874",
+  "size": 743875,
+  "files": 57,
+  "generated_at": "2026-12-24 15:32:24",
   "sites": {
     "mobile": {
       "updated": "2026-12-24 23:22:31",
@@ -43570,8 +43570,8 @@
     },
     {
       "path": "history-pack-client.js",
-      "size": 26587,
-      "hash": "bea10af6"
+      "size": 26582,
+      "hash": "e96d64e0"
     },
     {
       "path": "html-setters-polyfill.js",
@@ -43580,8 +43580,8 @@
     },
     {
       "path": "index.html",
-      "size": 437934,
-      "hash": "d90522f2"
+      "size": 435478,
+      "hash": "57a9bab4"
     },
     {
       "path": "line-router.js",
@@ -44625,8 +44625,8 @@
     },
     {
       "path": "nav.html",
-      "size": 5469,
-      "hash": "0fb7a6a2"
+      "size": 4724,
+      "hash": "479a0522"
     },
     {
       "path": "parallel-sites.js",
@@ -44650,8 +44650,8 @@
     },
     {
       "path": "refresh-gate.js",
-      "size": 13448,
-      "hash": "158f9161"
+      "size": 14178,
+      "hash": "eef9a4d0"
     },
     {
       "path": "stream-hash-client.js",
@@ -44672,6 +44672,11 @@
       "path": "update-client.js",
       "size": 35152,
       "hash": "a86c0633"
+    },
+    {
+      "path": "url-lock.js",
+      "size": 5164,
+      "hash": "2f24facd"
     },
     {
       "path": "version.json",

@@ -233,7 +233,7 @@
     return { newer: isNew, shown: c.shown, local: c.local };
   };
 
-  /* 唯一的自动刷新入口。candidate:
+    /* 唯一的自动更新入口（固定网址 · 无跳转热更新）。candidate:
        { version, rev, deployed, source, channel }
      deployed 必须为 true（流式更新包已落盘本地框架），否则一律掐断。 */
   state.request = function (candidate) {
@@ -262,7 +262,8 @@
     } catch (e) {}
     if (now - BOOT_AT < STARTUP_WINDOW && bootUsed) return block('startup-guarded', candidate);
 
-    /* 允许刷新：先写去重标记与现场，再干净地替换当前 URL */
+    /* 允许更新：只写去重标记与现场，随后在固定网址内无刷新热更新。
+       绝不改写网址 / 整页重载，长效框架与缓存原地保留。 */
     try {
       localStorage.setItem(LS_DONE, key);
       sessionStorage.setItem(LS_AT, String(now));
@@ -271,16 +272,31 @@
     c.shown = v;
     c.shownRev = r;
     try { if (window.__saveUiState) window.__saveUiState(); } catch (e) {}
-    var u = location.href.split('#')[0]
-      .replace(/([?&])_(t|fresh|sync|r|heal|hpacks)=[^&]*/g, '$1')
-      .replace(/[?&]$/, '').replace(/\?&/g, '?');
-    u += (u.indexOf('?') >= 0 ? '&' : '?') + '_r=1&_t=' + now;
+    try { if (window.__TARIFF_URL_LOCK__ && window.__TARIFF_URL_LOCK__.clean) window.__TARIFF_URL_LOCK__.clean(); } catch (e) {}
     emit('tariff-refresh-triggered', {
       channel: candidate.channel || 'site', version: v, rev: r,
       source: candidate.source || ''
     });
-    location.replace(u);
-    return { ok: true, reason: 'refreshed', version: v };
+    var fired = false;
+    function applyHot() {
+      if (fired) return;
+      fired = true;
+      try {
+        if (typeof window.__tariffHotUpdate === 'function') {
+          window.__tariffHotUpdate('refresh-gate:' + (candidate.source || ''));
+        } else if (typeof window.__tariffSoftRefresh === 'function') {
+          window.__tariffSoftRefresh();
+        }
+      } catch (e) {}
+      emit('tariff-refresh-hot-updated', {
+        channel: candidate.channel || 'site', version: v, rev: r,
+        source: candidate.source || ''
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', applyHot, { once: true });
+    } else { applyHot(); }
+    return { ok: true, reason: 'hot-updated', version: v };
   };
 
   window.__tariffRefreshOnce = state.request;

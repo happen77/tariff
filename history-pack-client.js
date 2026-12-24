@@ -342,7 +342,7 @@
       function fallback() {
         var g = window.__tariffRefreshGate;
         if (typeof window.__tariffReloadOnce === 'function') {
-          /* 统一闸门仲裁：历史包与本地一致或更老一律掐断，不直接 location.replace */
+          /* 统一闸门仲裁：历史包与本地一致或更老一律掐断，不直接整页重载 */
           window.__tariffReloadOnce(state.dataVersion || state.reloadVersion, '', 'history');
         } else if (g) {
           g.request({ version: state.dataVersion, channel: 'history',

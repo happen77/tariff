@@ -36,7 +36,7 @@ FRAMEWORK = [
     "index.html", "sw.js", "line-router.js", "update-client.js", "ppack-client.js", "prefetch.js",
     "content-cache.js", "framework-guard.js", "history-pack-client.js",
     "parallel-sites.js", "bundle-unzip.js", "bundle-client.js", "refresh-gate.js",
-    "stream-hash-client.js",
+    "url-lock.js", "stream-hash-client.js",
     "html-setters-polyfill.js", "template-for-polyfill.js", "partial-stream.js",
     "manifest.json", "version.json", "nav.html", "_headers",
     "logo.png",

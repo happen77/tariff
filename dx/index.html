@@ -1,55 +1,7 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-fw-hash="d858b24a" data-bundle-hash="92cbe5cb" data-theme="light" data-op="telecom">
+<html lang="zh-CN" data-fw-hash="ba2ea4b3" data-bundle-hash="92cbe5cb" data-theme="light" data-op="telecom">
 <head>
-<script>
-/* 多线路跳线守卫：当前只启用 GitHub Pages 直连，其余线路为预留接口（enabled:false）。
-   进入页面时探测“比当前线路优先级更高”的线路，健康则自动跳过去；都不可用则留在当前线路。
-   部署新线路后，把下面对应项的 base 改成真实域名、enabled 改为 true 即可（base 需以 / 结尾）。
-   四个页面（根/lt/dx/gb）内嵌同一份脚本，改域名请同步修改四处。 */
-(function(){
-  "use strict";
-  var LINES=[
-    {name:"edgeone", base:"https://YOUR-EDGEONE-DOMAIN/",   enabled:false, prio:0},
-    {name:"cfpages", base:"https://YOUR-PROJECT.pages.dev/", enabled:false, prio:1},
-    {name:"github",  base:"https://rdtscx.github.io/tariff/",enabled:true,  prio:2}
-  ];
-  var now=function(){return Date.now();};
-  var i,b;
-  for(i=0;i<LINES.length;i++){ b=LINES[i].base; if(b.charAt(b.length-1)!=="/"){LINES[i].base=b+"/";} }
-  var K="__ln_guard__";
-  try{ if(now()-parseInt(sessionStorage.getItem(K+"t")||"0",10)<8000){ return; } }catch(e){}
-  var href=location.href, cur=null;
-  for(i=0;i<LINES.length;i++){ if(LINES[i].enabled && href.indexOf(LINES[i].base)===0){ cur=LINES[i]; break; } }
-  if(!cur){ return; }
-  var basePath=cur.base.replace(/^https?:\/\/[^\/]+/,"");
-  var rel=location.pathname.slice(basePath.length)+location.search+location.hash;
-  if(rel.charAt(0)==="/"){ rel=rel.slice(1); }
-  var higher=[];
-  for(i=0;i<LINES.length;i++){ if(LINES[i].enabled && LINES[i].prio<cur.prio){ higher.push(LINES[i]); } }
-  higher.sort(function(a,c){ return a.prio-c.prio; });
-  if(!higher.length){ return; }
-  var idx=0;
-  function probe(line,cb){
-    var img=new Image(),done=false;
-    var tm=setTimeout(function(){ if(!done){done=true;cb(false);} },3000);
-    img.onload=function(){ if(!done){done=true;clearTimeout(tm);cb(true);} };
-    img.onerror=function(){ if(!done){done=true;clearTimeout(tm);cb(false);} };
-    img.src=line.base+"icons/favicon-32.png?g="+now();
-  }
-  function step(){
-    if(idx>=higher.length){ return; }
-    var line=higher[idx++];
-    probe(line,function(ok){
-      if(!ok){ step(); return; }
-      var target=line.base+rel;
-      if(target===href){ return; }
-      try{ sessionStorage.setItem(K+"t",String(now())); }catch(e){}
-      location.replace(target);
-    });
-  }
-  step();
-})();
-</script>
+<script src="../url-lock.js"></script>
 <script>
 /* 主题跟随系统：只读 prefers-color-scheme，读不到则日间模式；不提供手动切换 */
 (function(){
@@ -2119,7 +2071,7 @@ window.addEventListener('tariff-pack-applied', function(){
   __packAppliedTimer = setTimeout(function(){ __tariffSoftRefresh(); }, 1200);
 });
 window.addEventListener('tariff-pack-complete', function(e){
-  /* 完整包落盘后只做一次整页刷新；刷新前保存现场，由页面恢复标签/滚动节点。 */
+  /* 完整包落盘后只做一次无刷新热更新；固定网址，现场与长效缓存全部保留。 */
   if(window.__tariffReloadOnce){ var _d = e.detail || {}; window.__tariffReloadOnce(_d.version, _d.rev || ""); }
 });
 
@@ -4600,8 +4552,8 @@ function ckPollRun(tk, t0){
       if(s === "completed"){
         clearInterval(timer);
         if(c === "success"){
-          ckSetStat("抓取完成，正在刷新页面…");
-          setTimeout(function(){ location.href = location.pathname + "?_=" + Date.now(); }, 900);
+          ckSetStat("抓取完成，正在无刷新更新…");
+          setTimeout(function(){ if(window.__tariffHotUpdate){ window.__tariffHotUpdate("ck-poll"); } }, 400);
         }else{
           ckSetStat("任务结束但结论为 " + (c||"未知") + "，数据可能未更新");
         }
@@ -6183,7 +6135,7 @@ function syncCheck(){
 
 
 function boot(){
-  if(SYNC_FRESH){ try{ history.replaceState(null, "", location.href.replace(/([?&])_sync=1&?/, "$1").replace(/([?&])_t=\d+&?/g, "$1").replace(/[?&]$/, "").replace(/\?&/g, "?")); }catch(e){} }
+  if(SYNC_FRESH){ try{ if(window.__TARIFF_URL_LOCK__) window.__TARIFF_URL_LOCK__.clean(); }catch(e){} }
   D.items.forEach(function(x,n){ x.__i = n; });
   document.getElementById("updTxt").textContent = "更新于 " + (bjTime(D.updated) || "—");
   try{ syncCheck(); }catch(e){}
@@ -6223,7 +6175,7 @@ if(document.readyState === "loading"){
 }
 
 /* ============ 2026-10-19 缓存根治 ============ */
-/* ① 检测到线上有更新的数据 → 底部提示条，点一下强制重载（带时间戳，不走缓存） */
+/* ① 检测到线上有更新的数据 → 静默无刷新热更新（固定网址，不跳转、不重载） */
 (function(){
   var KEY = "__lastUpdated__" + location.pathname;
   function nowStamp(){
@@ -6238,10 +6190,9 @@ if(document.readyState === "loading"){
     t.className = "on";
   }
   function hardReload(){
-    // 给 HTML 自身也加时间戳，绕开浏览器与 CDN 的 HTML 副本
-    var u = location.href.split("#")[0];
-    u += (u.indexOf("?") >= 0 ? "&" : "?") + "_r=" + Date.now();
-    location.replace(u);
+    /* 固定网址：不跳转、不整页重载，仅无刷新热更新数据与界面 */
+    if(window.__tariffHotUpdate){ window.__tariffHotUpdate("hard-reload"); }
+    else if(window.__tariffSoftRefresh){ window.__tariffSoftRefresh(); }
   }
   window.__hardReload = hardReload;
   function check(){
@@ -6391,14 +6342,11 @@ if(document.readyState === "loading"){
   }
 
   function cleanUrl(){
-    try{
-      var u = location.href.replace(/([?&])_fresh=1&?/, "$1").replace(/([?&])_t=\d+&?/g, "$1").replace(/[?&]$/, "").replace(/\?&/g, "?");
-      if(u !== location.href){ history.replaceState(null, "", u); }
-    }catch(e){}
+    try{ if(window.__TARIFF_URL_LOCK__) window.__TARIFF_URL_LOCK__.clean(); }catch(e){}
   }
 
   function repair(why){
-    /* 前 20 秒保护：仅真正启动失败可自愈一次；偶发网络报错不再随机整页刷新 */
+    /* 前 20 秒保护：仅真正启动失败可自愈一次；偶发网络报错不再随机重绘 */
     var gate = window.__tariffRefreshGate;
     if(why !== "boot" && gate && Date.now() - gate.bootAt < 20000){
       if(gate.blocked){ gate.blocked["startup-self-heal"] = (gate.blocked["startup-self-heal"] || 0) + 1; }
@@ -6407,9 +6355,9 @@ if(document.readyState === "loading"){
     var last = read(WK) || {};
     if(last.t && Date.now() - last.t < 300000){ return; }
     write(WK, { t: Date.now(), why: why });
-    var u = location.href.split("#")[0]
-      .replace(/([?&])_(t|fresh|sync)=[^&]*/g, "$1").replace(/[?&]$/, "").replace(/\?&/g, "?");
-    location.replace(u + (u.indexOf("?") >= 0 ? "&" : "?") + "_heal=1&_t=" + Date.now());
+    /* 固定网址：自愈只做内存重绘与长效缓存重映射，绝不整页重载 */
+    if(window.__tariffHotUpdate){ window.__tariffHotUpdate("repair:" + why); }
+    else if(window.__tariffSoftRefresh){ window.__tariffSoftRefresh(); }
   }
 
   var errs = 0;
