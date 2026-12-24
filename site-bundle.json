@@ -3,7 +3,7 @@
   "hash": "ad535e5a",
   "size": 702888,
   "files": 55,
-  "generated_at": "2026-12-24 11:00:03",
+  "generated_at": "2026-12-24 11:28:36",
   "sites": {
     "mobile": {
       "updated": "2026-12-24 10:27:14",
@@ -3251,7 +3251,7 @@
     {
       "path": "data/hist_full_status.json",
       "size": 924,
-      "hash": "43790738"
+      "hash": "2943b13b"
     },
     {
       "path": "data/history.json",
