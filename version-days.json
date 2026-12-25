@@ -1,12 +1,12 @@
 {
-  "latest": "abcdecca",
+  "latest": "7e8e50a1",
   "day": "20261225",
-  "updated": "2026-12-25 11:56:40",
+  "updated": "2026-12-25 12:14:55",
   "days": [
     {
       "day": "20261225",
-      "hash": "abcdecca",
-      "ver": "20261225T035640",
+      "hash": "7e8e50a1",
+      "ver": "20261225T041454",
       "packs": {
         "mobile": {
           "file": "data/hpacks/day-20261225.json.gz",
