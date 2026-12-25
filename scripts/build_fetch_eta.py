@@ -13,10 +13,8 @@
      最大的归一化完成时刻，耗时 = 完成时刻 - 窗口起点，仅保留 0 <= 耗时 < 7200 的真实轮次。
 
 计算口径（与产品要求一一对应）：
-  - 基准窗口 BASELINE_DAYS = 14 天：递进平均的「起点」按近 14 天设定；
-  - 数据范围 DATA_DAYS = 2 天：仅使用近两天真实成功的抓取轮次（当前仓库真实
-    可用历史也恰好为近两天，绝不补造更早数据）；若日后历史变长，只需调大
-    DATA_DAYS 即可自然过渡到完整 14 天基准；
+  - 基准窗口 BASELINE_DAYS = 14 天；
+  - 数据范围 DATA_DAYS = 14 天：仅使用近 14 天真实成功的抓取轮次；
   - 每成功抓取一次，依次递进，计算「从该轮到起点」所有轮次的累计平均耗时；
     以最近一次递进得到的平均耗时作为该站平均抓取速度；
   - 目标节拍：当前 2 小时窗口尚无成功记录时取当前窗口起点（如 04:00:00），
@@ -31,6 +29,7 @@
 """
 import argparse
 import base64
+import collections
 import datetime
 import json
 import os
@@ -48,7 +47,7 @@ SITES = [
 ]
 SLOT = 7200
 BASELINE_DAYS = 14
-DATA_DAYS = 2
+DATA_DAYS = 14
 TZ_OFFSET = 8 * 3600
 POLICY = "real-git-history-only"
 OUT_PATH = "data/fetch_eta.json"
@@ -95,7 +94,8 @@ def put_json(path, obj, token, repo):
             cur = api_json(url + "?ref=main", token)
             sha = cur.get("sha")
             old = json.loads(base64.b64decode(cur["content"]).decode("utf-8")) if cur.get("encoding") == "base64" else None
-            if old and {k: v for k, v in old.items() if k != "generated_at"} == {k: v for k, v in obj.items() if k != "generated_at"}:
+            volatile = {"generated_at", "origin_bj", "data_start_bj"}
+            if old and {k: v for k, v in old.items() if k not in volatile} == {k: v for k, v in obj.items() if k not in volatile}:
                 print("[eta] 内容未变化，跳过提交")
                 return False
         except Exception as e:
@@ -139,6 +139,11 @@ def parse_epoch(text):
     return None
 
 
+def utc_str(epoch_s):
+    return datetime.datetime.fromtimestamp(epoch_s, datetime.timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
+
+
 def bj_str(epoch_s):
     return datetime.datetime.fromtimestamp(epoch_s + TZ_OFFSET, datetime.timezone.utc).strftime(
         "%Y-%m-%d %H:%M:%S")
@@ -162,7 +167,7 @@ def normalize_updated(updated, commit_epoch):
 
 def commits_since(repo, path, since_str, token):
     out = []
-    for page in range(1, 11):
+    for page in range(1, 61):
         url = "%s%s/commits?path=%s&since=%s&per_page=100&page=%d" % (
             API, repo, path, since_str, page)
         batch = api_json(url, token)
@@ -199,6 +204,15 @@ def load_cache(local):
         return None
 
 
+def valid_round(r, min_slot, max_slot):
+    try:
+        slot = int(r.get("slot") or 0)
+        done = int(r.get("done_epoch") or 0)
+    except (TypeError, ValueError):
+        return False
+    return (min_slot <= slot <= max_slot and 0 <= done - slot < SLOT)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--token", default=os.getenv("GITHUB_TOKEN") or "")
@@ -211,69 +225,81 @@ def main():
 
     now = time.time()
     data_start = now - DATA_DAYS * 86400
-    cache = load_cache(args.local)
-    commit_dates = dict((cache or {}).get("seen_commits") or {})
-    seen = set(commit_dates.keys())
-    cached_rounds = (cache or {}).get("rounds") or {}
-    since_str = (cache or {}).get("last_commit_date") or ""
-    if since_str:
-        t = parse_epoch(since_str)
-        if t is not None:
-            since_str = datetime.datetime.fromtimestamp(
-                t - 60, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        else:
-            since_str = ""
-    if not since_str:
-        since_str = datetime.datetime.fromtimestamp(
-            data_start, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    print("[eta] since=%s, cached_rounds=%d, seen_commits=%d" % (
-        since_str, sum(len(v) for v in cached_rounds.values()), len(seen)))
+    first_slot = int(data_start // SLOT) * SLOT
+    cur_slot = int(now // SLOT) * SLOT
+    cache = load_cache(args.local) or {}
+    cached_rounds = cache.get("rounds") or {}
+    cache_days = cache.get("data_days") or 0
+    # 数据范围变更（如 2 天 -> 14 天）时忽略旧缓存，全量重算
+    if cache_days != DATA_DAYS:
+        cached_rounds = {}
+        print("[eta] 缓存数据范围 %s 天 != %s 天，执行全量重算" % (cache_days, DATA_DAYS))
+    print("[eta] 窗口 %s ~ %s（%d 天，%d 个节拍）" % (
+        bj_str(first_slot), bj_str(cur_slot), DATA_DAYS, (cur_slot - first_slot) // SLOT + 1))
 
-    # 收集增量提交；同一提交可能同时更新四个 latest.json，blob 按 (sha,path) 去重
-    points = {key: [] for key, _, _ in SITES}
+    # 收集近 DATA_DAYS 天的全部提交（按窗口分组），用于补齐缓存缺失的窗口
+    # 以及实时刷新当前窗口（抓取进行中完成时刻可能更新）。
+    # 已缓存且已结束的窗口直接复用，避免每次运行重复请求上千次 blob。
     blob_cache = {}
-    newest_commit = parse_epoch(since_str) or 0
-    for key, _, path in SITES:
-        cs = commits_since(args.repo, path, since_str, args.token)
-        print("[eta] %s 新增提交 %d" % (key, len(cs)))
-        for c in cs:
-            sha = c.get("sha") or ""
-            cdate = c.get("commit", {}).get("author", {}).get("date") or ""
-            ct = parse_epoch(cdate)
-            if ct is None:
-                continue
-            if ct > newest_commit:
-                newest_commit = ct
-            commit_dates[sha] = cdate
-            if sha in seen:
-                continue
-            bkey = (sha, path)
-            if bkey not in blob_cache:
-                blob_cache[bkey] = latest_updated(args.repo, path, sha, args.token)
-            updated = blob_cache[bkey]
-            t = normalize_updated(updated, ct)
-            if t is None:
-                continue
-            points[key].append({"slot": int(t // SLOT) * SLOT, "done_epoch": int(t),
-                                "commit_sha": sha, "updated": updated})
-
     sites = {}
     all_rounds = {}
     for key, name, path in SITES:
         by_slot = {}
-        for r in (cached_rounds.get(key) or []) + points[key]:
-            slot = int(r.get("slot") or 0)
-            if slot < int(data_start // SLOT) * SLOT:
+        for r in (cached_rounds.get(key) or []):
+            if valid_round(r, first_slot, cur_slot):
+                by_slot[int(r["slot"])] = {
+                    "slot": int(r["slot"]),
+                    "done_epoch": int(r["done_epoch"]),
+                    "duration_s": int(r["done_epoch"]) - int(r["slot"]),
+                    "commit_sha": r.get("commit_sha", ""),
+                    "updated": r.get("updated", ""),
+                }
+
+        # 当前窗口始终重查（抓取进行中完成时刻可能更新）；已结束窗口仅补齐缓存中缺失的
+        need_slots = {s for s in range(first_slot, cur_slot, SLOT) if s not in by_slot} | {cur_slot}
+
+        cs = commits_since(args.repo, path, utc_str(first_slot), args.token)
+        cand = collections.defaultdict(list)
+        for c in cs:
+            sha = c.get("sha") or ""
+            ct = parse_epoch(c.get("commit", {}).get("author", {}).get("date"))
+            if ct is None:
                 continue
-            done = int(r.get("done_epoch") or 0)
-            if done < slot or done - slot >= SLOT:
+            # 提交时间通常与其 updated 同窗口；兼容跨节拍边界情况，
+            # 同时把提交归入所在窗口与前一窗口作为候选。
+            s = int(ct // SLOT) * SLOT
+            for w in (s, s - SLOT):
+                if w >= first_slot and w <= cur_slot:
+                    cand[w].append((ct, sha))
+
+        fetched = 0
+        for slot in sorted(need_slots):
+            if not cand.get(slot):
                 continue
-            prev = by_slot.get(slot)
-            if prev is None or done > prev["done_epoch"]:
-                by_slot[slot] = {"slot": slot, "done_epoch": done,
-                                 "duration_s": done - slot,
-                                 "commit_sha": r.get("commit_sha", ""),
-                                 "updated": r.get("updated", "")}
+            # 按提交时间倒序：优先取最近提交，直至找到落入本窗口的真实完成时刻
+            for ct, sha in sorted(cand[slot], reverse=True)[:8]:
+                bkey = (sha, path)
+                if bkey not in blob_cache:
+                    blob_cache[bkey] = latest_updated(args.repo, path, sha, args.token)
+                    fetched += 1
+                updated = blob_cache[bkey]
+                t = normalize_updated(updated, ct)
+                if t is None:
+                    continue
+                if not (slot <= t < slot + SLOT):
+                    continue
+                done = int(t)
+                prev = by_slot.get(slot)
+                if prev is None or done > prev["done_epoch"]:
+                    by_slot[slot] = {
+                        "slot": slot,
+                        "done_epoch": done,
+                        "duration_s": done - slot,
+                        "commit_sha": sha,
+                        "updated": updated,
+                    }
+                break
+
         rounds = [by_slot[s] for s in sorted(by_slot)]
         all_rounds[key] = rounds
         # 每成功抓取一次即依次递进，计算从该轮到起点之内所有轮次的累计平均速度
@@ -289,7 +315,6 @@ def main():
             print("[eta] %s 无真实成功轮次，不输出估算值" % key)
             continue
         avg_s = prog[-1]["avg_s"]
-        cur_slot = int(now // SLOT) * SLOT
         # 当前窗口尚无成功记录 -> 预计本轮完成；否则预计下一轮完成
         target_slot = cur_slot if cur_slot not in by_slot else cur_slot + SLOT
         eta_epoch = target_slot + avg_s
@@ -305,13 +330,10 @@ def main():
             "last_slot_bj": bj_str(rounds[-1]["slot"]),
             "progression": prog,
         }
-        print("[eta] %s rounds=%d avg=%ds (%dm%02ds) target=%s eta=%s" % (
-            key, len(rounds), avg_s, avg_s // 60, avg_s % 60,
+        print("[eta] %s commits=%d blobs=%d rounds=%d avg=%ds (%dm%02ds) target=%s eta=%s" % (
+            key, len(cs), fetched, len(rounds), avg_s, avg_s // 60, avg_s % 60,
             bj_str(target_slot), bj_str(eta_epoch)))
 
-    cutoff_str = datetime.datetime.fromtimestamp(
-        data_start, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    commit_dates = {s: d for s, d in commit_dates.items() if d >= cutoff_str}
     payload = {
         "policy": POLICY,
         "generated_at": bj_str(now),
@@ -321,13 +343,9 @@ def main():
         "slot_seconds": SLOT,
         "origin_bj": bj_str(now - BASELINE_DAYS * 86400),
         "data_start_bj": bj_str(data_start),
-        "last_commit_date": datetime.datetime.fromtimestamp(
-            newest_commit, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if newest_commit else "",
         "sources": [p for _, _, p in SITES],
         "sites": sites,
         "rounds": all_rounds,
-        # 仅保留近 DATA_DAYS 天内扫描过的提交，避免缓存无限增长
-        "seen_commits": commit_dates,
     }
     if args.local:
         out = os.path.join(ROOT, OUT_PATH)

@@ -6478,7 +6478,7 @@ function renderOpGrid(){
 var ST = { last:null, p:null, progress:null, eta:null, pTimer:null, pBusy:false, clockOffset:0, etaTimer:null };
 /* __V31_FETCH_ETA：四站各自的「下一次成功抓取」预计时间来自 data/fetch_eta.json。
    由 scripts/build_fetch_eta.py 从四站 latest.json 的真实 git 提交历史还原每轮
-   成功抓取耗时，以近 14 天为基准窗口、近 2 天真实数据递进累计平均计算：
+   成功抓取耗时，以近 14 天为基准窗口、近 14 天真实数据递进累计平均计算：
    目标节拍起点 + 该站平均抓取耗时（北京时间，精确到秒）。
    不显示倒计时；进度条仍完全由 data/fetch_progress.json 的真实进度驱动。 */
 function stCalibrate(res, t0){
@@ -6496,7 +6496,7 @@ function stNextHtml(key){
   }
   var avg = e.avg_s ? ("平均耗时 " + Math.floor(e.avg_s / 60) + " 分 " + (e.avg_s % 60) + " 秒") : "";
   var tip = "北京时间 " + (e.eta_bj || "") + "（目标轮次 " + (e.target_slot_bj || "") +
-    " + 近 " + (ST.eta.data_days || 2) + " 天 " + (e.rounds || 0) +
+    " + 近 " + (ST.eta.data_days || 14) + " 天 " + (e.rounds || 0) +
     " 轮真实成功抓取的递进平均耗时，" + avg + "）";
   return '<span class="st-next" title="' + esc(tip) + '">预计 <b>' + esc(e.eta_hms) + '</b> 完成抓取</span>';
 }
