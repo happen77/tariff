@@ -610,6 +610,118 @@ def _hist_fill_dates(block):
             block[dst] = dates
 
 
+# 三子站「历史补录 → 恢复」判据：与移动 build_site.py CLASSIFY_GRACE_DAYS 同口径。
+# 业务上架日期早于本轮抓取日超过该天数 → 是往期已上线、本地此前缺失的补录，
+# 不是本轮新增；抓取状态与变化历史均展示为「恢复 / 历史补录」。
+RESTORED_GRACE_DAYS = int(os.getenv("CLASSIFY_GRACE_DAYS") or 3)
+
+
+def _hist_item_date(fields):
+    """从业务字段快照里取上架/上线日期（归一为 YYYY-MM-DD）。"""
+    if not isinstance(fields, dict):
+        return ""
+    for f in _HIST_DATE_FIELDS:
+        d = _hist_day(fields.get(f))
+        if d:
+            return d
+    return ""
+
+
+def classify_restored_block(blk, rec_date, grace_days=None):
+    """把一个板块块里「历史补录」从 added 改判为 restored（就地修改）。
+
+    返回改判条数。同步迁移 added_dates / added_details / added_list，
+    保证摘要、详情分片、变化历史标签与四站抓取状态口径完全一致。
+    """
+    if not isinstance(blk, dict):
+        return 0
+    names = blk.get("added_names")
+    if not isinstance(names, list) or not names:
+        return 0
+    import datetime as _dt
+    grace = RESTORED_GRACE_DAYS if grace_days is None else int(grace_days)
+    try:
+        rdt = _dt.date.fromisoformat(str(rec_date or "")[:10])
+    except Exception:
+        return 0
+    added_dates = dict(blk.get("added_dates") or {})
+    restored_dates = dict(blk.get("restored_dates") or {})
+    added_details = dict(blk.get("added_details") or {})
+    restored_details = dict(blk.get("restored_details") or {})
+    restored_names = list(blk.get("restored_names") or [])
+    seen = set(restored_names)
+    added_list = list(blk.get("added_list") or [])
+    restored_list = list(blk.get("restored_list") or [])
+    moved_list = []
+    keep = []
+    moved = 0
+    for n in names:
+        if not isinstance(n, str) or not n:
+            continue
+        ld = _hist_day(added_dates.get(n)) or _hist_item_date(added_details.get(n))
+        if not ld:
+            keep.append(n)
+            continue
+        try:
+            lag = (rdt - _dt.date.fromisoformat(ld)).days
+        except Exception:
+            keep.append(n)
+            continue
+        if lag <= grace:
+            keep.append(n)
+            continue
+        if n not in seen:
+            restored_names.append(n)
+            seen.add(n)
+        restored_dates[n] = ld
+        added_dates.pop(n, None)
+        if n in added_details:
+            restored_details[n] = added_details.pop(n)
+        if added_list:
+            rest = []
+            for it in added_list:
+                t = (it.get("title") or it.get("name") or "") if isinstance(it, dict) else str(it)
+                if t == n:
+                    moved_list.append(it)
+                else:
+                    rest.append(it)
+            added_list = rest
+        moved += 1
+    if not moved:
+        return 0
+    restored_list.extend(moved_list)
+    blk["added"] = len(keep)
+    blk["added_names"] = keep
+    blk["restored"] = len(restored_names)
+    blk["restored_names"] = restored_names
+    for key, val in (("added_dates", added_dates), ("restored_dates", restored_dates),
+                     ("added_details", added_details), ("restored_details", restored_details),
+                     ("added_list", added_list), ("restored_list", restored_list)):
+        if val:
+            blk[key] = val
+        else:
+            blk.pop(key, None)
+    return moved
+
+
+def classify_restored_history(history, grace_days=None):
+    """三子站共用的历史补录改判入口；就地修改并返回统计。"""
+    stat = {"records": 0, "moved": 0, "blocks": 0}
+    for rec in history or []:
+        if not isinstance(rec, dict) or not rec.get("ts"):
+            continue
+        stat["records"] += 1
+        rec_date = str(rec["ts"])[:10]
+        for sec, blk in rec.items():
+            if sec in ("ts", "recovered", "note") or not isinstance(blk, dict):
+                continue
+            n = classify_restored_block(blk, rec_date, grace_days)
+            if n:
+                stat["moved"] += n
+                stat["blocks"] += 1
+    return stat
+
+
 def split_history(data_dir: str, shift_hours: int = 8, fill_dates: bool = True) -> None:
     """把 data_dir/history.json 拆成摘要 + data/hist/<ts>.json 分片（幂等）。"""
     hp = os.path.join(data_dir, "history.json")
@@ -649,6 +761,9 @@ def split_history(data_dir: str, shift_hours: int = 8, fill_dates: bool = True) 
                 continue
             if fill_dates:
                 _hist_fill_dates(blk)
+            # __V26_SUBSITE_RESTORED：三站共用出口统一把「历史补录」从新增改判为恢复，
+            # 与移动 split_added_by_launch 同口径；四站抓取状态因此都能正确显示「恢复 N」。
+            classify_restored_block(blk, ts)
             s2, d2 = {}, {}
             for k, v in blk.items():
                 if k in HIST_DETAIL_KEYS:
