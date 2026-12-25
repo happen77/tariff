@@ -7,10 +7,10 @@ CURRENT|rdtscx/tariff-yidong|mobile|data/updates/day-20261225.json.gz|e763fcd174
 CURRENT|rdtscx/tariff-liantong|unicom|lt/data/updates/day-20261225.json.gz|31ae8b6b1ec6|31ae8b6b1ec6|2026-12-25 11:47:40|mirror
 CURRENT|rdtscx/tariff-dianxin|telecom|dx/data/updates/day-20261225.json.gz|f713b788c721|f713b788c721|2026-12-25 10:48:26|mirror
 CURRENT|rdtscx/tariff-guangdian|gb|gd/data/updates/day-20261225.json.gz|ee5543018f6c|ee5543018f6c|2026-12-25 10:48:32|mirror
-MESH|rdtscx/tariff-yidong|3e792b138aee|e763fcd174c6|e763fcd174c6
-MESH|rdtscx/tariff-liantong|3e792b138aee|31ae8b6b1ec6|31ae8b6b1ec6
-MESH|rdtscx/tariff-dianxin|3e792b138aee|f713b788c721|f713b788c721
-MESH|rdtscx/tariff-guangdian|3e792b138aee|ee5543018f6c|ee5543018f6c
+MESH|rdtscx/tariff-yidong|7e17a5168105|e763fcd174c6|e763fcd174c6
+MESH|rdtscx/tariff-liantong|7e17a5168105|31ae8b6b1ec6|31ae8b6b1ec6
+MESH|rdtscx/tariff-dianxin|7e17a5168105|f713b788c721|f713b788c721
+MESH|rdtscx/tariff-guangdian|7e17a5168105|ee5543018f6c|ee5543018f6c
 HIST|rdtscx/tariff|mobile|site-bundle.zip|4670efb9f0a9|45046e80|2026-12-24 19:42:53|primary
 HIST|rdtscx/tariff-yidong|mobile|data/updates/day-20261224.json.gz|b53686f0d087|b53686f0d087|2026-12-24 19:42:53|mirror
 HIST|rdtscx/tariff-yidong|mobile|data/hpacks/day-20261224.json.gz|303ef5092d73|303ef509|2026-12-24 18:29:28|hpacks
