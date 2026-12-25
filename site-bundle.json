@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "948fd344",
-  "size": 789949,
+  "hash": "1f6f4826",
+  "size": 790105,
   "files": 57,
-  "generated_at": "2026-12-25 14:41:37",
+  "generated_at": "2026-12-25 14:43:01",
   "sites": {
     "mobile": {
       "updated": "2026-12-25 14:29:38",
@@ -48765,8 +48765,8 @@
     },
     {
       "path": "index.html",
-      "size": 435478,
-      "hash": "57a9bab4"
+      "size": 436058,
+      "hash": "a3a4a08d"
     },
     {
       "path": "line-router.js",

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-fw-hash="631c9de3" data-bundle-hash="92cbe5cb" data-theme="light" data-op="mobile">
+<html lang="zh-CN" data-fw-hash="aae950ff" data-bundle-hash="92cbe5cb" data-theme="light" data-op="mobile">
 <head>
 <script src="url-lock.js"></script>
 <script>
@@ -1754,7 +1754,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
             <li><b>更新方式：</b>自动定时抓取比对，有变化即刷新本页</li>
             <li><b>数据口径：</b>以官网「适用地区」「适用范围」字段为准</li>
             <li><b>免责声明：</b>办理业务请以营业厅 / 官方客服信息为准</li>
-            <li><b>版本号：</b><span id="fwHash">631c9de3</span></li>
+            <li><b>版本号：</b><span id="fwHash">aae950ff</span></li>
           </ul>
         </div>
       </div>
@@ -6506,6 +6506,14 @@ function stRender(){
       }
     }else{
       body = '<span class="st-ok">无变化</span>';
+      /* __V27_STATUS_LAST：本轮无变化时仍展示最近一次变化的分类统计，
+         其中历史补录一律显示为「恢复」，避免补录被「无变化」掩盖或误读为新增。 */
+      var last = [];
+      if(s.rst){ last.push("恢复 <b>" + s.rst + "</b>"); }
+      if(s.add){ last.push("新增 <b>" + s.add + "</b>"); }
+      if(s.del){ last.push("下架 <b>" + s.del + "</b>"); }
+      if(s.mod){ last.push("修改 <b>" + s.mod + "</b>"); }
+      if(last.length){ body += '<span class="st-age"> · 上次变化：</span>' + last.join(" · "); }
     }
     return '<div class="strow" data-st-key="' + esc(s.key) + '"><div class="st-hd"><span class="st-d ' + cls + '"></span>'
       + '<span class="st-n">' + esc(s.name || s.key) + "</span>"
