@@ -1,13 +1,13 @@
 {
   "file": "site-bundle.zip",
-  "hash": "f589c325",
-  "size": 802691,
+  "hash": "2d0116c7",
+  "size": 802597,
   "files": 57,
-  "generated_at": "2026-12-25 20:02:17",
+  "generated_at": "2026-12-25 20:25:04",
   "sites": {
     "mobile": {
       "updated": "2026-12-26 03:00:15",
-      "files": 10288
+      "files": 10289
     },
     "unicom": {
       "updated": "2026-12-25 19:00:24",
@@ -227,6 +227,11 @@
       "path": "data/chongqing.json",
       "size": 1819133,
       "hash": "e426462d"
+    },
+    {
+      "path": "data/fetch_eta.json",
+      "size": 25824,
+      "hash": "bf282a73"
     },
     {
       "path": "data/fetch_progress.json",
@@ -53995,8 +54000,8 @@
     },
     {
       "path": "index.html",
-      "size": 442396,
-      "hash": "d5d189cf"
+      "size": 442110,
+      "hash": "92dab5e9"
     },
     {
       "path": "line-router.js",
