@@ -23,6 +23,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "pipelines"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+from pipeline_common import (_hist_fill_dates, classify_restored_block,  # noqa: E402
+                             migrate_restored_shard)
 from site_compact import pack_shard, unpack_shard  # noqa: E402
 from round_history import (SITES, merge_records, merge_shards,  # noqa: E402
                            collapse_history, history_recent, history_version,
@@ -164,7 +166,19 @@ def merge_histories(site, data_dir, parts, base, online, nat_base):
                 routed.append(rr)
         fresh = routed
     new_recs, _ = collapse_history(fresh)
-    new_recs = [clean_record(r) for r in new_recs]
+    # __V27_ROUND_RESTORED：汇总入库口兜底改判。分省产物可能因排队检出旧版
+    # 管线而仍把历史补录写成 added；无论上游口径如何，最终落库前统一按上架
+    # 日期把补录归入 restored，保证四站抓取状态永远不把补录显示成「新增」。
+    for rec in new_recs:
+        if not isinstance(rec, dict) or not rec.get("ts"):
+            continue
+        for sec, blk in rec.items():
+            if sec in ("ts", "recovered", "note") or not isinstance(blk, dict):
+                continue
+            _hist_fill_dates(blk)
+            classify_restored_block(blk, rec["ts"])
+        clean_record(rec)
+    rec_by_ts = {str(r.get("ts") or ""): r for r in new_recs if isinstance(r, dict)}
     paths = []
     online_ts = {str(r.get("ts") or "") for r in online if isinstance(r, dict)}
     online_rounds = {round_key(r.get("ts")) for r in online if isinstance(r, dict)}
@@ -228,9 +242,13 @@ def merge_histories(site, data_dir, parts, base, online, nat_base):
                 continue
             tp = os.path.join(hist_dir, shard_name(target_ts, shift))
             targets.setdefault(tp, []).append(sh)
+    fn_to_rec = {shard_name(ts, shift): rec for ts, rec in rec_by_ts.items()}
     for tp, shards in targets.items():
         cur = unpack_shard(read_json(tp, {}) or {}) or {}
-        packed = pack_shard(merge_shards([cur] + shards))
+        merged = merge_shards([cur] + shards)
+        # 分片与已改判摘要保持同口径，避免旧产物把补录详情仍标成新增
+        migrate_restored_shard(merged, fn_to_rec.get(os.path.basename(tp), {}))
+        packed = pack_shard(merged)
         if read_json(tp, None) != packed:
             dump_json(tp, packed)
         paths.append(os.path.relpath(tp, ROOT))

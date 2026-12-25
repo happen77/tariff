@@ -722,6 +722,57 @@ def classify_restored_history(history, grace_days=None):
     return stat
 
 
+def migrate_restored_shard(shard, rec):
+    """按已改判的摘要，把详情分片里的补录条目从 added_* 迁到 restored_*。
+
+    分省汇总链路会以线上摘要为准合并分片；若上游产物仍是旧口径（added 含
+    历史补录），摘要改判后分片必须同步迁移，否则点击条目仍显示「新增上架」。
+    """
+    if not isinstance(shard, dict) or not isinstance(rec, dict):
+        return 0
+    moved = 0
+    for sec, blk in rec.items():
+        if sec in ("ts", "recovered", "note") or not isinstance(blk, dict):
+            continue
+        rnames = blk.get("restored_names") or []
+        anames = set(blk.get("added_names") or [])
+        targets = [n for n in rnames if n not in anames]
+        if not targets:
+            continue
+        d = shard.get(sec)
+        if not isinstance(d, dict):
+            continue
+        tset = set(targets)
+        rd = dict(d.get("restored_dates") or {})
+        ad = dict(d.get("added_dates") or {})
+        rdet = dict(d.get("restored_details") or {})
+        adet = dict(d.get("added_details") or {})
+        rlist = list(d.get("restored_list") or [])
+        alist = list(d.get("added_list") or [])
+        mv, keep = [], []
+        for it in alist:
+            t = (it.get("title") or it.get("name") or "") if isinstance(it, dict) else str(it)
+            if t in tset:
+                mv.append(it)
+            else:
+                keep.append(it)
+        for n in targets:
+            if n in ad:
+                rd[n] = ad.pop(n)
+            if n in adet:
+                rdet[n] = adet.pop(n)
+            moved += 1
+        rlist.extend(mv)
+        for key, val in (("restored_dates", rd), ("added_dates", ad),
+                         ("restored_details", rdet), ("added_details", adet),
+                         ("restored_list", rlist), ("added_list", keep)):
+            if val:
+                d[key] = val
+            else:
+                d.pop(key, None)
+    return moved
+
+
 def split_history(data_dir: str, shift_hours: int = 8, fill_dates: bool = True) -> None:
     """把 data_dir/history.json 拆成摘要 + data/hist/<ts>.json 分片（幂等）。"""
     hp = os.path.join(data_dir, "history.json")

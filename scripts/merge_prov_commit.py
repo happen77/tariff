@@ -36,6 +36,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "pipelines"))
+from pipeline_common import classify_restored_history, migrate_restored_shard  # noqa: E402
 from national_items import (national_names_from_items,
                             names_in_block_marked_national,
                             route_national_record)  # noqa: E402
@@ -244,6 +245,8 @@ def merge_history(data_dir):
         added += 1
     online.sort(key=lambda r: str(r.get("ts") or "") if isinstance(r, dict) else "")
     online = online[-HISTORY_LIMIT:]
+    # __V27_ROUND_RESTORED：入库前兜底改判，旧版分省产物也不会把补录算成新增
+    classify_restored_history(online)
     write_json(online_path, online)
     return added, len(online)
 
@@ -253,6 +256,13 @@ def merge_shards(data_dir):
     src = os.path.join(ART, "hist")
     dst = os.path.join(data_dir, "hist")
     os.makedirs(dst, exist_ok=True)
+    online = read_json(os.path.join(data_dir, "history.json")) or []
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    from round_history import shard_name
+    from site_compact import pack_shard, unpack_shard
+    shift = 0 if data_dir == "data" else 8
+    fn_to_rec = {shard_name(str(r.get("ts") or ""), shift): r
+                 for r in online if isinstance(r, dict) and r.get("ts")}
     out = []
     for fn in sorted(os.listdir(src)):
         if fn in _SKIP_SHARDS:
@@ -260,6 +270,13 @@ def merge_shards(data_dir):
         s, d = os.path.join(src, fn), os.path.join(dst, fn)
         if os.path.exists(d):
             continue
+        rec = fn_to_rec.get(fn)
+        if rec:
+            sh = unpack_shard(read_json(s, {}) or {}) or {}
+            if migrate_restored_shard(sh, rec):
+                write_json(d, pack_shard(sh))
+                out.append(os.path.join(os.path.relpath(d, ROOT)))
+                continue
         shutil.copyfile(s, d)
         out.append(os.path.join(os.path.relpath(d, ROOT)))
     return out
