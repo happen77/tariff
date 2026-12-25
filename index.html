@@ -838,6 +838,9 @@ body{
 .st-pl{margin-top:5px;font-size:11.5px;color:var(--tx2);line-height:1.5;font-variant-numeric:tabular-nums}
 .st-pl b{color:var(--tx);font-weight:800}
 .st-pl .st-run{color:var(--ac);font-weight:700}
+/* 下一次预计抓取时刻（北京时间整点）+ 实时倒计时 */
+.st-next{color:var(--tx3)}
+.st-next b{color:var(--ac);font-weight:800;font-variant-numeric:tabular-nums}
 .st-d.run{background:var(--ac);box-shadow:0 0 7px var(--ac);animation:stpg 1.4s ease-in-out infinite}
 
 /* 运营商标签 */
@@ -6472,7 +6475,54 @@ function renderOpGrid(){
 /* ══════════ 四站抓取状态 ══════════
    数据来自 data/fetch_status.json：Fetch Status 工作流在每次抓取结束后汇总
    四个站点的抓取时间与最近一次变化，内容不变则不提交。 */
-var ST = { last:null, p:null, progress:null, pTimer:null, pBusy:false };
+var ST = { last:null, p:null, progress:null, pTimer:null, pBusy:false, clockOffset:0, tickTimer:null };
+/* __V30_NEXT_ROUND：四站 + 4 个加速仓库 129 个分省任务统一以 epoch % 7200 == 0
+   为节拍起点，即北京时间每日 0/2/4/.../22 点整 00 分 00 秒，一天 12 回。
+   clockOffset 用服务端 Date 响应头校准本地时钟，避免设备时间偏差影响倒计时。 */
+var ST_BEAT = 7200000;
+function stCalibrate(res, t0){
+  try{
+    var d = res && res.headers && res.headers.get("Date");
+    var t = d ? Date.parse(d) : NaN;
+    if(isFinite(t)){ ST.clockOffset = t - (t0 + Date.now()) / 2; }
+  }catch(e){}
+}
+function stNow(){ return Date.now() + ST.clockOffset; }
+function stNextSlot(nowMs){ return (Math.floor(nowMs / ST_BEAT) + 1) * ST_BEAT; }
+function stPad2(n){ return (n < 10 ? "0" : "") + n; }
+function stBjHms(epochMs){
+  var d = new Date(epochMs + 8 * 3600000);
+  return stPad2(d.getUTCHours()) + ":" + stPad2(d.getUTCMinutes()) + ":" + stPad2(d.getUTCSeconds());
+}
+function stCountdown(ms){
+  var s = Math.max(0, Math.floor(ms / 1000));
+  return stPad2(Math.floor(s / 3600)) + ":" + stPad2(Math.floor((s % 3600) / 60)) + ":" + stPad2(s % 60);
+}
+function stNextHtml(){
+  var now = stNow(), next = stNextSlot(now);
+  return '<span class="st-next" title="北京时间每日 0/2/4/…/22 整点，每 2 小时一轮；已按服务端时间校准">下次预计 <b>' + stBjHms(next) +
+    '</b> 抓取 · 倒计时 <b>' + stCountdown(next - now) + '</b></span>';
+}
+function stStopTick(){
+  if(ST.tickTimer){ clearInterval(ST.tickTimer); ST.tickTimer = null; }
+}
+function stTick(){
+  var mask = document.getElementById("stMask");
+  if(!mask || !mask.classList.contains("on")){ stStopTick(); return; }
+  var nodes = document.querySelectorAll("#stList .st-next");
+  if(!nodes.length){ return; }
+  var now = stNow(), next = stNextSlot(now), hms = stBjHms(next), cd = stCountdown(next - now);
+  for(var i = 0; i < nodes.length; i++){
+    var bs = nodes[i].querySelectorAll("b");
+    if(bs[0] && bs[0].textContent !== hms){ bs[0].textContent = hms; }
+    if(bs[1] && bs[1].textContent !== cd){ bs[1].textContent = cd; }
+  }
+}
+function stStartTick(){
+  if(ST.tickTimer){ return; }
+  ST.tickTimer = setInterval(stTick, 250);
+  stTick();
+}
 var ST_SIG = (function(){ try{ return localStorage.getItem("stSig.v1") || ""; }catch(e){ return ""; } })();
 function stParse(s){
   var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(s || ""));
@@ -6532,12 +6582,12 @@ function stRender(){
     if(s.mod){ bits.push("修改 <b>" + s.mod + "</b>"); }
     if(s.rst){ bits.push("恢复 <b>" + s.rst + "</b>"); }
     var body = '<span class="st-age">今日累计 · </span>' + (bits.length ? bits.join(" · ") : "暂无变化");
-    var hms = stDoneHms(s, p);
-    var pl = running
-      ? (indeterminate
-          ? '<span class="st-run">正在抓取 · 进度采集中</span>'
-          : '<span class="st-run">正在抓取 · ' + pct + '%</span>')
-      : (hms ? '<span class="st-ok">' + esc(hms) + " 完成抓取</span>" : '<span class="st-ok">已完成抓取</span>');
+    var pl = stNextHtml();
+    if(running){
+      pl = (indeterminate
+        ? '<span class="st-run">正在抓取 · 进度采集中</span> '
+        : '<span class="st-run">正在抓取 · ' + pct + '%</span> ') + pl;
+    }
     /* __V29_REAL_PROGRESS：四站各自进度条，仅展示真实百分比；无真实数则不确定态 */
     body += '<div class="st-pg"><span class="st-pgf' + (indeterminate ? " run indet" : (running ? " run" : ""))
       + '" style="width:' + (indeterminate ? 0 : pct) + '%"></span></div><div class="st-pl">' + pl + "</div>";
@@ -6549,13 +6599,16 @@ function stRender(){
       + '<span class="st-t">' + (running ? "正在抓取" : esc(stShow(s))) + "</span></div>"
       + '<div class="st-c">' + body + "</div></div>";
   }).join("");
+  /* 首次打开时列表可能是异步到达的：确保渲染出 .st-next 后倒计时始终在跑 */
+  if(document.getElementById("stMask").classList.contains("on")){ stStartTick(); }
 }
 function stLoadProgress(){
   if(ST.pBusy){ return; }
   ST.pBusy = true;
   if(ST.pTimer){ clearTimeout(ST.pTimer); ST.pTimer = null; }
+  var _t0 = Date.now();
   fetch(DATA_BASE + "fetch_progress.json?_fresh=1&_=" + Date.now(), {cache:"no-store"})
-    .then(function(r){ if(!r.ok){ throw new Error("HTTP " + r.status); } return r.json(); })
+    .then(function(r){ stCalibrate(r, _t0); if(!r.ok){ throw new Error("HTTP " + r.status); } return r.json(); })
     .then(function(j){
       ST.progress = j;
       ST.pBusy = false;
@@ -6573,11 +6626,13 @@ function openStatus(){
   try{ syncCheck(); }catch(e){}
   if(ST.last){ stRender(); } else { prefetchStatus(true); stRender(); }
   stLoadProgress();
+  stStopTick(); stStartTick();
 }
 function closeStatus(){
   document.getElementById("stMask").classList.remove("on");
   document.getElementById("stDtlMask").classList.remove("on");
   if(ST.pTimer){ clearTimeout(ST.pTimer); ST.pTimer = null; }
+  stStopTick();
 }
 
 /* 四站当日变动：主站 ts 是北京时间，子站 ts 是 UTC，都要换算成北京时间判定“今天” */
@@ -6791,8 +6846,9 @@ function openStatusDetail(key){
 function prefetchStatus(force){
   if(ST.p){ return; }
   if(ST.last && !force){ return; }
+  var _t0 = Date.now();
   ST.p = fetch(DATA_BASE + "fetch_status.json?_fresh=1&_=" + Date.now(), {cache:"no-store"})
-    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(r){ stCalibrate(r, _t0); return r.ok ? r.json() : null; })
     .then(function(j){
       ST.p = null;
       if(j && j.sites && j.sites.length){
