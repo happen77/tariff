@@ -1,30 +1,44 @@
 {
- "generated_at": "2026-12-25 22:58:04",
+ "__V29_REAL_PROGRESS": true,
+ "policy": "real-data-only",
+ "generated_at": "2026-12-25 23:17:28",
  "slot": "2026-12-25 22:00:00",
  "sites": {
   "mobile": {
    "state": "done",
    "pct": 100,
-   "done_hms": "22:51:17",
-   "mode": "main"
+   "done": 32,
+   "total": 32,
+   "source": "workflow",
+   "run_id": "",
+   "done_hms": "22:51:17"
   },
   "unicom": {
    "state": "done",
    "pct": 100,
-   "done_hms": "22:51:23",
-   "mode": "main"
+   "done": 32,
+   "total": 32,
+   "source": "workflow",
+   "run_id": "",
+   "done_hms": "22:51:23"
   },
   "telecom": {
    "state": "done",
    "pct": 100,
-   "done_hms": "22:51:40",
-   "mode": "main"
+   "done": 32,
+   "total": 32,
+   "source": "workflow",
+   "run_id": "",
+   "done_hms": "22:51:40"
   },
   "gb": {
    "state": "done",
    "pct": 100,
-   "done_hms": "22:51:44",
-   "mode": "main"
+   "done": 33,
+   "total": 33,
+   "source": "workflow",
+   "run_id": "",
+   "done_hms": "22:51:44"
   }
  }
 }

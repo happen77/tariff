@@ -75,6 +75,9 @@ jobs:
           # 各发一条 → 用户一次收到两条（实测 20:11 汇总 + 20:57 抓取自推）。
           # 关掉后推送统一由汇总任务负责，保证「一次变化只推一条」。
           SELF_NOTIFY: "0"
+          # __V29_REAL_PROGRESS：真实板块完成数上报，禁止时间估算
+          TARIFF_PROGRESS_SITE: "mobile"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           date -u +%s > /tmp/scrape_start

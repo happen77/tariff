@@ -47,7 +47,8 @@ def rotate_scopes(scopes, last_partial, head_first="quanguo"):
     return head + front + [s for s in scopes if s not in head and s not in front]
 
 
-def small_batch_run(scopes, workers, fetch_one, deadline=None, say=print):
+def small_batch_run(scopes, workers, fetch_one, deadline=None, say=print,
+                    on_progress=None):
     """按小段并行抓取全部板块，返回 (results, budget_skipped)。
 
     results: [(scope, status, payload)]，status ∈ ok / partial / budget，
@@ -90,6 +91,13 @@ def small_batch_run(scopes, workers, fetch_one, deadline=None, say=print):
                 n[st] = n.get(st, 0) + 1
             log("[小段] 批次 %d 汇总: 成功 %d / 不完整 %d / 预算跳过 %d"
                 % (bi, n["ok"], n["partial"], n["budget"]))
+            # __V29_REAL_PROGRESS：回调只接收真实已成功完成的板块数
+            if on_progress is not None:
+                try:
+                    on_progress(sum(1 for _sc, st, _p in results if st == "ok"),
+                                len(scopes))
+                except Exception as e:
+                    log("  !! 进度上报回调异常（不影响抓取）: %s" % str(e)[:120])
     return results, budget_skipped
 
 

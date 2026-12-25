@@ -28,6 +28,7 @@ from pipeline_common import (is_sampling_noise, mark_noise, has_real_change,
                              modified_details_for, filter_test_items, slim_change, diff_items, stable_business_key, field_snapshot,
                              preserve_missing, is_off_expired, prev_lookup, modified_snapshots, split_history,
                              apply_field_change_dedup)
+from fetch_progress_reporter import ProgressReporter
 from parallel_common import (scope_workers, chunk_scopes, rotate_scopes,
                               small_batch_run, load_parallel_state,
                               save_parallel_state, reject_partial)
@@ -369,8 +370,12 @@ def main():
         time.sleep(random.uniform(2.0, 3.5))
         return scope, "ok", items
 
+    # __V29_REAL_PROGRESS：真实成功板块数回调上报，不使用时间估算
+    rep = ProgressReporter("telecom", len(scopes))
     results, budget_skipped = small_batch_run(
-        scopes, SCOPE_WORKERS, fetch_one, deadline=run_deadline)
+        scopes, SCOPE_WORKERS, fetch_one, deadline=run_deadline,
+        on_progress=lambda done, total: rep.update(done))
+    rep.finish()
     partial_scopes = []
 
     def keep_prev(scope):

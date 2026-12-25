@@ -84,6 +84,9 @@ jobs:
           TELECOM_SCOPE_WORKERS: "3"
           # 90 分钟整轮硬预算，低于 180 分钟 timeout；到点后未完成板块保留旧数据。
           TELECOM_TOTAL_BUDGET: "5400"
+          # __V29_REAL_PROGRESS：真实板块完成数上报，禁止时间估算
+          TARIFF_PROGRESS_SITE: "telecom"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           cd "$GITHUB_WORKSPACE/pipelines"

@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成四站抓取进度快照 data/fetch_progress.json（抓取状态弹窗进度条数据源）。
+"""生成四站抓取进度快照 data/fetch_progress.json（__V29_REAL_PROGRESS）。
 
-兼容两套抓取链路：
-  1) 分省分散抓取：按当前 2 小时节拍窗口内「分省抓取 · <运营商>」工作流的
-     完成数 / 总数计算真实百分比；
-  2) 整站全量抓取（当前主力）：按四站主抓取工作流的运行状态与最近平均耗时
-     给出进行中百分比，完成后 100%。
+百分比只允许来自真实数据，绝不按已过时间、历史平均耗时或随机数估算：
+  1) 分省分散抓取链路：当前节拍窗口内「分省抓取 · <运营商>」真实完成的
+     工作流数 / 该运营商分省板块总数；
+  2) 整站全量抓取链路（主力）：抓取管线每真实完成一个板块即通过
+     pipelines/fetch_progress_reporter.py 上报 progress/<site>.json，
+     且 run_id 必须与当前运行一致，取 done / total；
+  3) 主工作流已 completed：该轮真实结束，100%；
+  4) 运行中但尚无匹配真实上报：pct 为 null，前端显示「采集中」，不画假百分比。
 
-各站「HH:MM:SS 完成抓取」单独取自 <site>/data/latest.json 的 updated
-（归一化为北京时间），与抓取状态弹窗的时间口径完全一致。
+各站「HH:MM:SS 完成抓取」取自 data/fetch_status.json 的 done_hms
+（与弹窗当日累计口径完全一致），缺则回退 <site>/data/latest.json。
 
-由 ops-heartbeat.yml 常驻循环调用；内容无实质变化或距上次生成不足 90 秒
+由 ops-heartbeat.yml 常驻循环调用；内容无实质变化或距上次生成不足 60 秒
 时不提交，避免高频写文件拖慢 Pages 部署。
 
 用法：
@@ -29,14 +32,15 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITES = [
-    ("mobile", "移动", "mobile-build.yml", "data/latest.json", 8),
-    ("unicom", "联通", "unicom-build.yml", "lt/data/latest.json", 0),
-    ("telecom", "电信", "telecom-build.yml", "dx/data/latest.json", 0),
-    ("gb", "广电", "gb-build.yml", "gd/data/latest.json", 0),
+    ("mobile", "移动", "mobile-build.yml", "data/latest.json"),
+    ("unicom", "联通", "unicom-build.yml", "lt/data/latest.json"),
+    ("telecom", "电信", "telecom-build.yml", "dx/data/latest.json"),
+    ("gb", "广电", "gb-build.yml", "gd/data/latest.json"),
 ]
 SLOT = 7200
-MIN_INTERVAL = 90
+MIN_INTERVAL = 60
 ACTIVE = ("in_progress", "queued", "waiting")
+REAL_POLICY = "real-data-only"
 
 
 def api_get(url, token, accept="application/vnd.github+json"):
@@ -66,7 +70,7 @@ def api_put_json(path, obj, token, repo):
             if "404" not in str(e):
                 print("[warn] 读取旧文件失败: %s" % e)
         payload = {
-            "message": "chore(status): 更新四站抓取进度",
+            "message": "chore(status): 更新四站真实抓取进度",
             "content": base64.b64encode(body.encode("utf-8")).decode("ascii"),
             "branch": "main",
         }
@@ -108,18 +112,57 @@ def epoch(text):
     return None
 
 
-def done_hms_of(prefix, now_utc):
+def bj_hms(t):
+    if t is None:
+        return ""
+    if t > time.time() + 600:
+        t -= 8 * 3600
+    return datetime.datetime.fromtimestamp(
+        t + 8 * 3600, datetime.timezone.utc).strftime("%H:%M:%S")
+
+
+def done_hms_of(key, prefix, now_utc, status_map):
+    """完成时刻取自已归一化的 fetch_status.json，与弹窗口径一致。"""
+    h = (status_map.get(key) or {}).get("done_hms") or ""
+    if isinstance(h, str) and len(h) == 8:
+        return h
     try:
         latest = json.load(open(os.path.join(ROOT, prefix), encoding="utf-8"))
     except Exception:
         return ""
-    t = epoch(latest.get("updated"))
-    if t is None:
-        return ""
-    if t > now_utc + 600:
-        t -= 8 * 3600
-    return datetime.datetime.fromtimestamp(
-        t + 8 * 3600, datetime.timezone.utc).strftime("%H:%M:%S")
+    return bj_hms(epoch(latest.get("updated")))
+
+
+def status_done_hms_map(local=False, repo="rdtscx/tariff", token=""):
+    """读取 data/fetch_status.json 中各站真实完成时刻。"""
+    try:
+        if local:
+            d = json.load(open(os.path.join(ROOT, "data/fetch_status.json"), encoding="utf-8"))
+        else:
+            cur = api_get("https://api.github.com/repos/%s/contents/data/fetch_status.json?ref=main"
+                          % repo, token)
+            d = json.loads(base64.b64decode(cur["content"]).decode("utf-8"))
+        return {x["key"]: x for x in (d.get("sites") or []) if isinstance(x, dict)}
+    except Exception as e:
+        print("[warn] 读取 fetch_status.json 失败: %s" % e)
+        return {}
+
+
+def real_report_of(site, local=False, repo="rdtscx/tariff", token=""):
+    """读取抓取管线真实上报的 progress/<site>.json；读不到返回 None。"""
+    path = "progress/%s.json" % site
+    try:
+        if local:
+            p = os.path.join(ROOT, path)
+            if not os.path.exists(p):
+                return None
+            return json.load(open(p, encoding="utf-8"))
+        cur = api_get("https://api.github.com/repos/%s/contents/%s?ref=main" % (repo, path), token)
+        if cur.get("encoding") != "base64":
+            return None
+        return json.loads(base64.b64decode(cur["content"]).decode("utf-8"))
+    except Exception:
+        return None
 
 
 def total_of(key):
@@ -142,7 +185,7 @@ def collect_prov_runs(repo, token, since_epoch):
             if not name.startswith("分省抓取 · "):
                 continue
             created = epoch(r.get("created_at"))
-            if created is None or (created < since_epoch and r.get("status") != "in_progress"):
+            if created is None or created < since_epoch:
                 continue
             wid = r.get("workflow_id")
             prev = best.get(wid)
@@ -151,24 +194,82 @@ def collect_prov_runs(repo, token, since_epoch):
     return list(best.values())
 
 
-def main_wf_info(repo, token, wf, now_utc):
-    """取主抓取工作流最近一次运行 + 最近有效完成的平均耗时（秒）。"""
-    url = "https://api.github.com/repos/%s/actions/workflows/%s/runs?per_page=8" % (repo, wf)
+def main_wf_latest(repo, token, wf):
+    url = "https://api.github.com/repos/%s/actions/workflows/%s/runs?per_page=5" % (repo, wf)
     try:
         runs = api_get(url, token).get("workflow_runs") or []
+        return runs[0] if runs else None
     except Exception as e:
         print("[warn] 读取 %s 失败: %s" % (wf, e))
-        return None, 900
-    latest = runs[0] if runs else None
-    durations = []
-    for r in runs:
-        if r.get("status") != "completed" or r.get("conclusion") != "success":
+        return None
+
+
+def compute_site(key, label, latest, prov_runs,
+                 local, repo, token, done_hms, status_map):
+    """只使用真实数据计算单站进度；不得出现任何时间/比例估算。"""
+    prov_done = prov_active = 0
+    for r in prov_runs:
+        name = str(r.get("name") or "")
+        if (" · %s " % label) not in name and (" · %s（" % label) not in name:
             continue
-        a, b = epoch(r.get("run_started_at") or r.get("created_at")), epoch(r.get("updated_at"))
-        if a is not None and b is not None and 120 < b - a < 7200:
-            durations.append(b - a)
-    avg = sum(durations) / len(durations) if durations else 900
-    return latest, avg
+        if r.get("status") == "completed":
+            prov_done += 1
+        elif r.get("status") in ACTIVE:
+            prov_active += 1
+    prov_total = total_of(key) or 32
+    main_active = bool(latest and latest.get("status") in ACTIVE)
+
+    if prov_active or (prov_done > 0 and not main_active):
+        done = min(prov_done, prov_total)
+        return {
+            "state": "running" if prov_active else "done",
+            "pct": round(done * 100 / prov_total),
+            "done": done,
+            "total": prov_total,
+            "source": "prov",
+            "run_id": "",
+            "done_hms": done_hms,
+        }, "prov"
+
+    if not main_active:
+        # 主工作流真实结束（completed），100% 为真实完成而非估算
+        return {
+            "state": "done",
+            "pct": 100,
+            "done": prov_total,
+            "total": prov_total,
+            "source": "workflow",
+            "run_id": str((latest or {}).get("id") or ""),
+            "done_hms": done_hms,
+        }, "workflow"
+
+    # 运行中：仅采纳 run_id 与当前运行一致的真实板块上报
+    report = real_report_of(key, local=local, repo=repo, token=token)
+    run_id = str(latest.get("id") or "")
+    if (report and str(report.get("run_id") or "") == run_id
+            and report.get("total") and isinstance(report.get("done"), int)):
+        done = max(0, min(int(report["done"]), int(report["total"])))
+        total = int(report["total"])
+        return {
+            "state": "running",
+            "pct": round(done * 100 / total),
+            "done": done,
+            "total": total,
+            "source": "report",
+            "run_id": run_id,
+            "done_hms": done_hms,
+        }, "report"
+
+    # 无匹配真实数据 → 不给百分比，前端显示「采集中」
+    return {
+        "state": "running",
+        "pct": None,
+        "done": None,
+        "total": None,
+        "source": "unknown",
+        "run_id": run_id,
+        "done_hms": done_hms,
+    }, "unknown"
 
 
 def main():
@@ -178,14 +279,14 @@ def main():
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--local", action="store_true", help="只写本地文件，不提交到仓库")
     args = ap.parse_args()
-    if not args.token:
+    if not args.token and not args.local:
         print("缺少 GITHUB_TOKEN", file=sys.stderr)
         return 2
 
     now = time.time()
     repo = args.repo
     path = "data/fetch_progress.json"
-    if not args.force:
+    if not args.force and not args.local:
         try:
             cur = api_get("https://api.github.com/repos/%s/contents/%s?ref=main" % (repo, path),
                           args.token)
@@ -198,49 +299,23 @@ def main():
             pass
 
     slot_start = int(now // SLOT) * SLOT
-    prov_runs = collect_prov_runs(repo, args.token, slot_start - 1800)
-    counts = {k: {"done": 0, "active": 0} for k, _, _, _, _ in SITES}
-    for r in prov_runs:
-        name = str(r.get("name") or "")
-        for key, label, _, _, _ in SITES:
-            if (" · %s " % label) in name or (" · %s（" % label) in name:
-                if r.get("status") == "completed":
-                    counts[key]["done"] += 1
-                elif r.get("status") in ACTIVE:
-                    counts[key]["active"] += 1
-                break
-    use_prov = any(v["done"] or v["active"] for v in counts.values())
+    prov_runs = (collect_prov_runs(repo, args.token, slot_start) if not args.local else [])
+    status_map = status_done_hms_map(local=args.local, repo=repo, token=args.token)
 
     sites = {}
-    for key, label, wf, latest_path, _tz in SITES:
-        done_hms = done_hms_of(latest_path, now)
-        if use_prov:
-            total = total_of(key) or 32
-            done = min(counts[key]["done"], total)
-            active = counts[key]["active"]
-            state = "running" if active else "done"
-            pct = min(99, round(done * 100 / total)) if active else round(done * 100 / total)
-            mode = "prov"
-        else:
-            latest, avg = main_wf_info(repo, args.token, wf, now)
-            active = bool(latest and latest.get("status") in ACTIVE)
-            state = "running" if active else "done"
-            if active:
-                created = epoch(latest.get("run_started_at") or latest.get("created_at"))
-                elapsed = max(0, now - created) if created is not None else 0
-                pct = max(5, min(99, round(elapsed * 100 / max(avg, 120))))
-            else:
-                pct = 100
-            mode = "main"
-        sites[key] = {
-            "state": state,
-            "pct": pct,
-            "done_hms": done_hms,
-            "mode": mode,
-        }
+    sources = {}
+    for key, label, wf, latest_path in SITES:
+        latest = (main_wf_latest(repo, args.token, wf) if not args.local else None)
+        done_hms = done_hms_of(key, latest_path, now, status_map)
+        info, src = compute_site(key, label, latest, prov_runs,
+                                 args.local, repo, args.token, done_hms, status_map)
+        sites[key] = info
+        sources[key] = src
 
     bj = datetime.datetime.fromtimestamp(now + 8 * 3600, datetime.timezone.utc)
     payload = {
+        "__V29_REAL_PROGRESS": True,
+        "policy": REAL_POLICY,
         "generated_at": bj.strftime("%Y-%m-%d %H:%M:%S"),
         "slot": datetime.datetime.fromtimestamp(
             slot_start + 8 * 3600, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),

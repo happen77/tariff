@@ -825,11 +825,14 @@ body{
 .strow:hover{border-color:var(--bd2)}
 .strow:active{transform:scale(.995)}
 .st-day{font-size:11px;color:var(--tx3);margin-top:6px}
-/* __V28_STATUS_PROGRESS：四站抓取进度条（正在抓取百分比 / 完成时间） */
+/* __V28_STATUS_PROGRESS / __V29_REAL_PROGRESS：四站抓取进度条（仅真实百分比 / 完成时间） */
 .st-pg{margin-top:8px;height:6px;border-radius:6px;background:var(--bd);overflow:hidden}
 .st-pgf{display:block;height:100%;border-radius:6px;background:var(--ok);transition:width .45s ease}
 .st-pgf.run{background:var(--ac);animation:stpg 1.4s ease-in-out infinite}
+/* 尚无真实板块计数时不画假百分比，仅以不确定态扫光表示正在采集 */
+.st-pgf.indet{width:28%!important;background:var(--ac);opacity:.8;animation:stpgIndet 1.3s ease-in-out infinite alternate}
 @keyframes stpg{0%,100%{opacity:.72}50%{opacity:1}}
+@keyframes stpgIndet{from{transform:translateX(0)}to{transform:translateX(250%)}}
 .st-pl{margin-top:5px;font-size:11.5px;color:var(--tx2);line-height:1.5;font-variant-numeric:tabular-nums}
 .st-pl b{color:var(--tx);font-weight:800}
 .st-pl .st-run{color:var(--ac);font-weight:700}
@@ -6507,7 +6510,11 @@ function stRender(){
     var t = (s && typeof s.utc === "number") ? s.utc * 1000 : stParse(s.fetch), age = now - t;
     var p = (ST.progress && ST.progress.sites && ST.progress.sites[s.key]) || null;
     var running = !!(p && p.state === "running");
-    var pct = running ? Math.max(0, Math.min(99, Math.round(p.pct || 0))) : 100;
+    /* __V29_REAL_PROGRESS：pct 只能来自真实完成板块数；pct 为 null 时绝不编造百分比 */
+    var realPct = (p && typeof p.pct === "number" && isFinite(p.pct))
+      ? Math.max(0, Math.min(100, Math.round(p.pct))) : null;
+    var pct = running ? realPct : 100;
+    var indeterminate = running && realPct === null;
     var cls = running ? "run" : (!isFinite(t) ? "bad" : (age < 4 * 36e5 ? "ok" : (age < 8 * 36e5 ? "warn" : "bad")));
     /* __V28_TODAY_TOTAL：展示北京时间当天所有抓取轮次的累计信息，非单次抓取；
        历史补录由上游统一归入 restored，故只显示为「恢复」。 */
@@ -6519,11 +6526,13 @@ function stRender(){
     var body = '<span class="st-age">今日累计 · </span>' + (bits.length ? bits.join(" · ") : "暂无变化");
     var hms = stDoneHms(s, p);
     var pl = running
-      ? '<span class="st-run">正在抓取 · ' + pct + '%</span>'
+      ? (indeterminate
+          ? '<span class="st-run">正在抓取 · 进度采集中</span>'
+          : '<span class="st-run">正在抓取 · ' + pct + '%</span>')
       : (hms ? '<span class="st-ok">' + esc(hms) + " 完成抓取</span>" : '<span class="st-ok">已完成抓取</span>');
-    /* __V28_STATUS_PROGRESS：四站各自进度条，运行中百分比，完成时 100% + 完成时刻 */
-    body += '<div class="st-pg"><span class="st-pgf' + (running ? " run" : "")
-      + '" style="width:' + pct + '%"></span></div><div class="st-pl">' + pl + "</div>";
+    /* __V29_REAL_PROGRESS：四站各自进度条，仅展示真实百分比；无真实数则不确定态 */
+    body += '<div class="st-pg"><span class="st-pgf' + (indeterminate ? " run indet" : (running ? " run" : ""))
+      + '" style="width:' + (indeterminate ? 0 : pct) + '%"></span></div><div class="st-pl">' + pl + "</div>";
     if(s.samples && s.samples.length){
       body += '<div class="st-ok">' + s.samples.slice(0, 2).map(function(x){ return esc(x); }).join(" ｜ ") + "</div>";
     }

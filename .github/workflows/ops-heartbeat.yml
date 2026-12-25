@@ -205,8 +205,9 @@ jobs:
               fi
             fi
 
-            SLEEP=$(( LEFT < 300 ? LEFT : 300 ))
-            echo "=== 睡眠 $((SLEEP/60)) 分钟至 $(date -u -d "+$SLEEP seconds" +%FT%TZ) ==="
+            # 抓取窗口内 60 秒轮询，使真实进度快照（脚本内 60 秒节流）及时更新
+            SLEEP=$(( LEFT < 60 ? LEFT : 60 ))
+            echo "=== 睡眠 ${SLEEP}s 至 $(date -u -d "+$SLEEP seconds" +%FT%TZ) ==="
             sleep "$SLEEP"
           done
 

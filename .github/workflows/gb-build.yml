@@ -79,6 +79,9 @@ jobs:
           GB_SCOPE_WORKERS: "3"
           # 70 分钟整轮硬预算，低于 120 分钟 timeout；到点后未完成板块保留旧数据。
           GB_TOTAL_BUDGET: "4200"
+          # __V29_REAL_PROGRESS：真实板块完成数上报，禁止时间估算
+          TARIFF_PROGRESS_SITE: "gb"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           cd "$GITHUB_WORKSPACE/pipelines"

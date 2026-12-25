@@ -18,6 +18,7 @@ _PIPELINES_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PIPELINES_DIR not in _sys.path:
     _sys.path.insert(0, _PIPELINES_DIR)
 from parallel_common import chunk_scopes
+from fetch_progress_reporter import ProgressReporter
 import random
 import re
 import socket
@@ -682,6 +683,8 @@ def fetch_all() -> dict:
     """
     global _DEADLINE_AT
     SECTIONS_MAP = _section_map()
+    # __V29_REAL_PROGRESS：每真实完成一个板块上报一次，不使用时间估算
+    rep = ProgressReporter("mobile", len(SECTIONS_MAP))
     _DEADLINE_AT = (time.time() + _FETCH_DEADLINE_SECONDS) if _FETCH_DEADLINE_SECONDS > 0 else 0.0
     if _DEADLINE_AT:
         print("[fetch] 整轮硬截止：%d 分钟" % int(_FETCH_DEADLINE_SECONDS / 60))
@@ -702,6 +705,7 @@ def fetch_all() -> dict:
                     combos = [c for c in combos if c[0] == "1"]
                 _rounds = QW_ROUNDS if sec == "quanguo" else None
                 result[sec] = fetch_section_with_retry(sec, code)
+                rep.advance(sec)
                 print(f"[fetch] 板块 {sec} 抓取 {len(result[sec].get('items') or [])} 条")
                 if sec != SECTIONS[-1]:
                     time.sleep(SECTION_INTERVAL)
@@ -710,6 +714,7 @@ def fetch_all() -> dict:
             for sec in SECTIONS:
                 result[sec] = _pack(sec, [], [str(e)], fallback_cats,
                                     categories_total=len(fallback_cats))
+        rep.finish()
         _DEADLINE_AT = 0.0
         return result
 
@@ -729,6 +734,7 @@ def fetch_all() -> dict:
             # ex.map 按输入顺序返回结果，汇总在主线程完成，无竞态
             for s, d in ex.map(one, batch):
                 result[s] = d
+                rep.advance(s)
                 print(f"[fetch] 板块 {s} 抓取 {len(d.get('items') or [])} 条")
             if bi < len(batches):
                 try:
@@ -737,6 +743,7 @@ def fetch_all() -> dict:
                     break
     finally:
         ex.shutdown(wait=True, cancel_futures=False)
+        rep.finish()
     for sec in SECTIONS:
         if sec not in result:
             result[sec] = _pack(sec, [], ["整轮硬截止收口，本板块未抓完"],

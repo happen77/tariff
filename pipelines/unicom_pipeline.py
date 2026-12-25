@@ -14,6 +14,7 @@ import os
 import json, time, os, sys, urllib.request, urllib.parse, urllib.error, http.cookiejar, hashlib, argparse, math, random
 
 from site_compact import pack_obj, unpack_obj
+from fetch_progress_reporter import ProgressReporter
 from fence import confirm_removed
 from national_items import (national_names_from_items,
                             names_in_block_marked_national,
@@ -1445,6 +1446,8 @@ def main():
     budget_skipped = set()     # 整轮预算到点被跳过，属预期降级，保留旧数据
     cur_data = {}
     run_deadline = time.time() + TOTAL_BUDGET
+    # __V29_REAL_PROGRESS：真实完成板块数由 collect_batch 采纳结果驱动，绝不估算
+    rep = ProgressReporter("unicom", len(scopes))
 
     # 繁重大任务拆小段并行：32 个板块顺序抓取要 85~95 分钟，末尾板块每轮
     # 都被预算掐断。每批 SCOPE_WORKERS 个板块并发（小段），批与批之间顺序推进，
@@ -1510,7 +1513,9 @@ def main():
                                   cur_data, partial_scopes, budget_skipped)
             say("[小段] 批次 %d 汇总: 成功 %d / 不完整 %d / 预算跳过 %d"
                 % (bi, _stat["ok"], _stat["partial"], _stat["budget"]))
+            rep.update(len(cur_data))
 
+    rep.finish()
     # 停更修复：仅「真·采集失败」计入拒绝门槛。整轮预算到点被跳过的板块
     # 属预期降级（保留旧数据、不参与 diff），此前与真失败混在一起计数，
     # 导致连续多轮 4/32、8/32 触发整体否决 → 池缓存不保存 → 下轮从旧池重来
