@@ -1,8 +1,8 @@
 name: Fetch ETA
 # 四站「下一次成功抓取」预计时间（主站抓取状态弹窗圈出位置的数据源）
 # ------------------------------------------------------------------
-# 由 scripts/build_fetch_eta.py 从四站 data/latest.json 的真实 git 提交历史
-# 还原每轮成功抓取耗时，按近 14 天基准窗口 / 近 14 天真实数据递进平均计算，
+# 由 scripts/build_fetch_eta.py 从四站 data/latest.json 的 round fetch 真实收尾提交
+# 还原每轮成功抓取耗时，每成功抓取一次即以该轮最新时间回溯 14 天递进计算累计平均，
 # 输出 data/fetch_eta.json（北京时间精确到秒，内容不变则不提交）。
 # 进度条仍由 data/fetch_progress.json 的真实进度驱动，互不干扰。
 #

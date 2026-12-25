@@ -1,26 +1,31 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""计算主站与三子站「下一次成功抓取」的预计时间（北京时间，精确到秒）。
+"""计算主站与三子站「本轮预计成功抓取完成时间」（北京时间，精确到秒）。
 
 严格真实数据，无任何估算/捏造：
-  1. 从主仓 git 历史读取四站 <prefix>data/latest.json 每个提交的 updated 字段；
-     每次成功抓取的收尾都会写入该文件，因此提交历史就是真实的成功抓取记录。
+  1. 从主仓 git 历史读取四站 <prefix>data/latest.json 在「round fetch」合并提交
+     中的 updated 字段；该提交由 scripts/merge_round_commit.py 在等齐本轮全部
+     分省产物后一次性写入四站，是每轮成功抓取的唯一真实收尾标记，
+     「fetch+build」等过程写入不会冒充成功轮次。
   2. latest.json 的 updated 存在 UTC / 北京时间两种写入口径
      （见 scripts/merge_round_commit.py 与 .github/workflows/fetch-status.yml），
-     用提交作者时间（UTC，唯一无歧义）作为锚点，在 UTC 与 UTC-8 两个候选中
-     取距离提交时间更近者，归一化成 UTC epoch。
+     用提交作者时间（UTC，唯一无歧义）作为锚点，并优先按各站已知口径
+     （主站北京时间、三子站 UTC）在 UTC 与 UTC-8 两个候选中消歧，
+     归一化成 UTC epoch。
   3. 按 7200 秒（北京时间 0/2/4/…/22 点整）节拍窗口分组，每轮取该窗口内
-     最大的归一化完成时刻，耗时 = 完成时刻 - 窗口起点，仅保留 0 <= 耗时 < 7200 的真实轮次。
+     所有真实提交中最大的归一化完成时刻，耗时 = 完成时刻 - 窗口起点，
+     仅保留 0 <= 耗时 < 7200 的真实轮次（同窗口过程写入不会低估完成时刻）。
 
-计算口径（与产品要求一一对应）：
-  - 基准窗口 BASELINE_DAYS = 14 天；
-  - 数据范围 DATA_DAYS = 14 天：仅使用近 14 天真实成功的抓取轮次；
-  - 每成功抓取一次，依次递进，计算「从该轮到起点」所有轮次的累计平均耗时；
-    以最近一次递进得到的平均耗时作为该站平均抓取速度；
-  - 目标节拍始终为「当前 2 小时窗口起点」（如 04:00:00，即本轮触发时刻），
-    只有跨过下一个偶数整点才切换到下一轮；预计完成时间 = 当前窗口起点 + 平均耗时。
-    当前窗口的抓取尚未结束，其过程写入不计入已完成的成功轮次，等下一窗口开始
-    时才作为一轮完整成功记录递进纳入平均。
+计算口径（14 天累计平均 × 滚动 14 天数据范围）：
+  - 基准窗口 BASELINE_DAYS = 14 天，数据范围 DATA_DAYS = 14 天；
+  - 每成功抓取一次即依次递进：以该轮「最新时间」done_i 为右端点，
+    取 [done_i - 14 天, done_i] 期间所有真实成功轮次的耗时累计平均；
+    旧于 14 天的轮次自动滑出，绝不沿用固定起点的陈旧平均；
+  - 最近一次递进得到的滚动 14 天累计平均，即该站平均抓取速度；
+  - 目标节拍始终锚定「当前 2 小时窗口起点」（如 04:00:00），
+    预计完成时间 = 当前窗口起点 + 该站 14 天累计平均耗时；
+    当前窗口尚未出现 round fetch 收尾提交前，其过程写入不计入成功轮次，
+    一旦本轮真实完成即递进纳入平均。
 
 产物 data/fetch_eta.json 由本脚本提交到 main，供 index.html 抓取状态弹窗读取；
 进度条仍完全由 data/fetch_progress.json 的真实进度驱动，本脚本不改动进度。
@@ -42,15 +47,22 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITES = [
-    ("mobile", "中国移动", "data/latest.json"),
-    ("unicom", "中国联通", "lt/data/latest.json"),
-    ("telecom", "中国电信", "dx/data/latest.json"),
-    ("gb", "中国广电", "gd/data/latest.json"),
+    ("mobile", "中国移动", "data/latest.json", 8),
+    ("unicom", "中国联通", "lt/data/latest.json", 0),
+    ("telecom", "中国电信", "dx/data/latest.json", 0),
+    ("gb", "中国广电", "gd/data/latest.json", 0),
 ]
+ROUND_MSG_PREFIX = "round fetch "
 SLOT = 7200
 BASELINE_DAYS = 14
 DATA_DAYS = 14
+SCHEMA_VERSION = 3
+# 最近若干个窗口每次运行都从真实提交重新核对，避免缓存陈旧
+REFRESH_SLOTS = 3
+# 单窗口最多检查的候选提交数（按提交时间倒序）
+MAX_CANDIDATES = 40
 TZ_OFFSET = 8 * 3600
+DAY = 86400
 POLICY = "real-git-history-only"
 OUT_PATH = "data/fetch_eta.json"
 API = "https://api.github.com/repos/"
@@ -90,21 +102,22 @@ def api_json(url, token):
 def put_json(path, obj, token, repo):
     url = API + repo + "/contents/" + path
     body = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    volatile = {"generated_at", "origin_bj", "data_start_bj"}
+    norm = lambda o: {k: v for k, v in o.items() if k not in volatile}
     for attempt in range(8):
         sha = None
         try:
             cur = api_json(url + "?ref=main", token)
             sha = cur.get("sha")
             old = json.loads(base64.b64decode(cur["content"]).decode("utf-8")) if cur.get("encoding") == "base64" else None
-            volatile = {"generated_at", "origin_bj", "data_start_bj"}
-            if old and {k: v for k, v in old.items() if k not in volatile} == {k: v for k, v in obj.items() if k not in volatile}:
+            if old and norm(old) == norm(obj):
                 print("[eta] 内容未变化，跳过提交")
                 return False
         except Exception as e:
             if "404" not in str(e):
                 print("[warn] 读取旧文件失败: %s" % e)
         payload = {
-            "message": "chore(status): 更新四站预计抓取完成时间（真实历史递进平均）",
+            "message": "chore(status): 更新四站预计抓取完成时间（14 天滚动累计平均）",
             "content": base64.b64encode(body.encode("utf-8")).decode("ascii"),
             "branch": "main",
         }
@@ -155,13 +168,14 @@ def hms(epoch_s):
     return bj_str(epoch_s)[-8:]
 
 
-def normalize_updated(updated, commit_epoch):
-    """用提交时间消除 latest.updated 的 UTC/北京时间双口径歧义。"""
+def normalize_updated(updated, commit_epoch, pref_offset_hours):
+    """用各站写入口径与提交时间消除 latest.updated 的 UTC/北京时间双口径歧义。"""
     t = parse_epoch(updated)
     if t is None:
         return None
-    cands = (t, t - TZ_OFFSET)
-    best = min(cands, key=lambda x: abs(x - commit_epoch))
+    pref = t - pref_offset_hours * 3600
+    alt = t if pref_offset_hours else t - TZ_OFFSET
+    best = min((pref, alt), key=lambda x: abs(x - commit_epoch))
     if abs(best - commit_epoch) > SLOT:
         return None
     return best
@@ -169,7 +183,7 @@ def normalize_updated(updated, commit_epoch):
 
 def commits_since(repo, path, since_str, token):
     out = []
-    for page in range(1, 61):
+    for page in range(1, 101):
         url = "%s%s/commits?path=%s&since=%s&per_page=100&page=%d" % (
             API, repo, path, since_str, page)
         batch = api_json(url, token)
@@ -206,13 +220,22 @@ def load_cache(local):
         return None
 
 
-def valid_round(r, min_slot, max_slot):
+def valid_round(r, min_done, max_done):
     try:
-        slot = int(r.get("slot") or 0)
         done = int(r.get("done_epoch") or 0)
+        slot = int(r.get("slot") or 0)
     except (TypeError, ValueError):
         return False
-    return (min_slot <= slot <= max_slot and 0 <= done - slot < SLOT)
+    return (min_done <= done <= max_done and 0 <= done - slot < SLOT)
+
+
+def rolling_avg(rounds, hi):
+    """以 hi 为「最新时间」，取 [hi - 14 天, hi] 内所有成功轮次的累计平均耗时。"""
+    lo = hi - DATA_DAYS * DAY
+    window = [r["duration_s"] for r in rounds if lo <= r["done_epoch"] <= hi]
+    if not window:
+        return None, lo, 0
+    return int(round(sum(window) / len(window))), lo, len(window)
 
 
 def main():
@@ -226,29 +249,30 @@ def main():
         return 2
 
     now = time.time()
-    data_start = now - DATA_DAYS * 86400
-    first_slot = int(data_start // SLOT) * SLOT
+    data_start = now - DATA_DAYS * DAY
+    origin = now - BASELINE_DAYS * DAY
     cur_slot = int(now // SLOT) * SLOT
+    # 提交查询起点提前一个窗口，防止完成时刻落在 14 天前对应时刻附近却被 since 截掉
+    scan_start = int(data_start // SLOT) * SLOT - SLOT
     cache = load_cache(args.local) or {}
     cached_rounds = cache.get("rounds") or {}
-    cache_days = cache.get("data_days") or 0
-    # 数据范围变更（如 2 天 -> 14 天）时忽略旧缓存，全量重算
-    if cache_days != DATA_DAYS:
+    cache_ok = (cache.get("schema_version") == SCHEMA_VERSION and
+                cache.get("data_days") == DATA_DAYS and
+                cache.get("baseline_days") == BASELINE_DAYS)
+    if not cache_ok:
         cached_rounds = {}
-        print("[eta] 缓存数据范围 %s 天 != %s 天，执行全量重算" % (cache_days, DATA_DAYS))
-    print("[eta] 窗口 %s ~ %s（%d 天，%d 个节拍）" % (
-        bj_str(first_slot), bj_str(cur_slot), DATA_DAYS, (cur_slot - first_slot) // SLOT + 1))
+        print("[eta] 缓存版本/口径变更，执行全量重算")
+    print("[eta] 14 天累计平均窗口 %s ~ %s；当前节拍 %s" % (
+        bj_str(data_start), bj_str(now), bj_str(cur_slot)))
 
-    # 收集近 DATA_DAYS 天的全部提交（按窗口分组），用于补齐缓存缺失的窗口
-    # 以及实时刷新当前窗口（抓取进行中完成时刻可能更新）。
-    # 已缓存且已结束的窗口直接复用，避免每次运行重复请求上千次 blob。
     blob_cache = {}
     sites = {}
     all_rounds = {}
-    for key, name, path in SITES:
+    slot_end = cur_slot + SLOT
+    for key, name, path, pref_offset in SITES:
         by_slot = {}
         for r in (cached_rounds.get(key) or []):
-            if valid_round(r, first_slot, cur_slot - SLOT):
+            if valid_round(r, data_start - SLOT, now):
                 by_slot[int(r["slot"])] = {
                     "slot": int(r["slot"]),
                     "done_epoch": int(r["done_epoch"]),
@@ -257,12 +281,17 @@ def main():
                     "updated": r.get("updated", ""),
                 }
 
-        # 仅统计已结束窗口的成功轮次；当前窗口仍在执行中，过程提交不计入
-        need_slots = {s for s in range(first_slot, cur_slot, SLOT) if s not in by_slot}
+        # 当前窗口一并刷新：一旦 round fetch 收尾提交出现即递进纳入平均
+        refresh = {s for s in range(scan_start, cur_slot + 1, SLOT)
+                   if s not in by_slot or s >= cur_slot - (REFRESH_SLOTS - 1) * SLOT}
 
-        cs = commits_since(args.repo, path, utc_str(first_slot), args.token)
+        cs = commits_since(args.repo, path, utc_str(scan_start), args.token)
         cand = collections.defaultdict(list)
         for c in cs:
+            msg = (c.get("commit", {}).get("message") or "").lstrip()
+            # 只认一轮抓取的唯一真实收尾提交，排除 fetch+build 等过程写入
+            if not msg.startswith(ROUND_MSG_PREFIX):
+                continue
             sha = c.get("sha") or ""
             ct = parse_epoch(c.get("commit", {}).get("author", {}).get("date"))
             if ct is None:
@@ -271,46 +300,61 @@ def main():
             # 同时把提交归入所在窗口与前一窗口作为候选。
             s = int(ct // SLOT) * SLOT
             for w in (s, s - SLOT):
-                if w >= first_slot and w < cur_slot:
+                if w >= scan_start and w < slot_end:
                     cand[w].append((ct, sha))
 
         fetched = 0
-        for slot in sorted(need_slots):
+        for slot in sorted(refresh):
             if not cand.get(slot):
                 continue
-            # 按提交时间倒序：优先取最近提交，直至找到落入本窗口的真实完成时刻
-            for ct, sha in sorted(cand[slot], reverse=True)[:8]:
+            best_t = None
+            best_sha = ""
+            best_updated = ""
+            # 同窗口若有多次 round fetch（重试/分块），取最大的真实完成时刻
+            for ct, sha in sorted(cand[slot], reverse=True)[:MAX_CANDIDATES]:
                 bkey = (sha, path)
                 if bkey not in blob_cache:
                     blob_cache[bkey] = latest_updated(args.repo, path, sha, args.token)
                     fetched += 1
                 updated = blob_cache[bkey]
-                t = normalize_updated(updated, ct)
+                t = normalize_updated(updated, ct, pref_offset)
                 if t is None:
                     continue
-                if not (slot <= t < slot + SLOT):
+                if not (slot <= t < slot + SLOT and t <= now):
                     continue
-                done = int(t)
+                if best_t is None or t > best_t:
+                    best_t, best_sha, best_updated = int(t), sha, updated
+            if best_t is not None:
                 prev = by_slot.get(slot)
-                if prev is None or done > prev["done_epoch"]:
+                if prev is None or best_t > prev["done_epoch"]:
                     by_slot[slot] = {
                         "slot": slot,
-                        "done_epoch": done,
-                        "duration_s": done - slot,
-                        "commit_sha": sha,
-                        "updated": updated,
+                        "done_epoch": best_t,
+                        "duration_s": best_t - slot,
+                        "commit_sha": best_sha,
+                        "updated": best_updated,
                     }
-                break
 
-        rounds = [by_slot[s] for s in sorted(by_slot)]
+        # 按真实完成时刻过滤出 14 天范围内、且不晚于当前时刻的轮次
+        rounds = [by_slot[s] for s in sorted(by_slot)
+                  if valid_round(by_slot[s], data_start, now)]
         all_rounds[key] = rounds
-        # 每成功抓取一次即依次递进，计算从该轮到起点之内所有轮次的累计平均速度
+
+        # 每成功抓取一次即依次递进：以该轮完成时刻为最新时间，
+        # 取该时刻到 14 天前对应时间之间所有轮次的耗时累计平均。
         prog = []
-        total = 0
-        for i, r in enumerate(rounds, 1):
-            total += r["duration_s"]
-            prog.append({"slot_bj": bj_str(r["slot"]), "duration_s": r["duration_s"],
-                         "avg_s": int(round(total / i))})
+        for r in rounds:
+            avg, lo, n = rolling_avg(rounds, r["done_epoch"])
+            if avg is None:
+                continue
+            prog.append({
+                "slot_bj": bj_str(r["slot"]),
+                "done_bj": bj_str(r["done_epoch"]),
+                "duration_s": r["duration_s"],
+                "avg_s": avg,
+                "window_rounds": n,
+                "window_start_bj": bj_str(lo),
+            })
         if not prog:
             sites[key] = {"name": name, "eta_hms": "", "eta_bj": "", "target_slot_bj": "",
                           "avg_s": None, "rounds": 0, "progression": []}
@@ -327,25 +371,29 @@ def main():
             "eta_epoch": eta_epoch,
             "target_slot_bj": bj_str(target_slot),
             "avg_s": avg_s,
+            "avg_rounds": prog[-1]["window_rounds"],
+            "avg_window_start_bj": prog[-1]["window_start_bj"],
+            "avg_window_end_bj": prog[-1]["done_bj"],
             "rounds": len(rounds),
             "first_slot_bj": bj_str(rounds[0]["slot"]),
             "last_slot_bj": bj_str(rounds[-1]["slot"]),
             "progression": prog,
         }
-        print("[eta] %s commits=%d blobs=%d rounds=%d avg=%ds (%dm%02ds) target=%s eta=%s" % (
+        print("[eta] %s commits=%d blobs=%d rounds=%d avg14=%ds (%dm%02ds) target=%s eta=%s" % (
             key, len(cs), fetched, len(rounds), avg_s, avg_s // 60, avg_s % 60,
             bj_str(target_slot), bj_str(eta_epoch)))
 
     payload = {
         "policy": POLICY,
+        "schema_version": SCHEMA_VERSION,
         "generated_at": bj_str(now),
         "timezone": "Asia/Shanghai",
         "baseline_days": BASELINE_DAYS,
         "data_days": DATA_DAYS,
         "slot_seconds": SLOT,
-        "origin_bj": bj_str(now - BASELINE_DAYS * 86400),
+        "origin_bj": bj_str(origin),
         "data_start_bj": bj_str(data_start),
-        "sources": [p for _, _, p in SITES],
+        "sources": [p for _, _, p, _ in SITES],
         "sites": sites,
         "rounds": all_rounds,
     }

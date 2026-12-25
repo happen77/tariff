@@ -172,7 +172,8 @@ def main():
         if raw_cur:
             try:
                 j = json.loads(raw_cur.decode("utf-8", "replace"))
-                eta_ok = isinstance(j, dict) and isinstance(j.get("sites"), dict) and len(j["sites"]) >= 4
+                eta_ok = (isinstance(j, dict) and isinstance(j.get("sites"), dict)
+                          and len(j["sites"]) >= 4 and j.get("schema_version", 0) >= 3)
             except Exception:
                 eta_ok = False
         if not eta_ok:
