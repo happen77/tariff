@@ -1,16 +1,16 @@
 {
-  "latest": "8fd82a7a",
+  "latest": "473c6846",
   "day": "20261225",
-  "updated": "2026-12-25 18:53:26",
+  "updated": "2026-12-25 19:51:11",
   "days": [
     {
       "day": "20261225",
-      "hash": "8fd82a7a",
-      "ver": "20261225T105326",
+      "hash": "473c6846",
+      "ver": "20261225T115111",
       "packs": {
         "mobile": {
           "file": "data/hpacks/day-20261225.json.gz",
-          "hash": "700df79b"
+          "hash": "b6713e17"
         },
         "unicom": {
           "file": "lt/data/hpacks/day-20261225.json.gz",
@@ -50,11 +50,11 @@
     },
     {
       "day": "20261223",
-      "hash": "cad68e04",
+      "hash": "7fb34e80",
       "packs": {
         "mobile": {
           "file": "data/hpacks/day-20261223.json.gz",
-          "hash": "5bc392b1"
+          "hash": "68b05682"
         },
         "unicom": {
           "file": "lt/data/hpacks/day-20261223.json.gz",
