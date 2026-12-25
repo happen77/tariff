@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "36263c78",
-  "size": 801739,
+  "hash": "58c4ad57",
+  "size": 801744,
   "files": 57,
-  "generated_at": "2026-12-25 19:14:44",
+  "generated_at": "2026-12-25 19:30:14",
   "sites": {
     "mobile": {
       "updated": "2026-12-26 03:00:15",
@@ -235,8 +235,8 @@
     },
     {
       "path": "data/fetch_status.json",
-      "size": 2009,
-      "hash": "36d0fa4e"
+      "size": 1978,
+      "hash": "90d5d9a1"
     },
     {
       "path": "data/fujian.json",
