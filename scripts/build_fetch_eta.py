@@ -17,8 +17,10 @@
   - 数据范围 DATA_DAYS = 14 天：仅使用近 14 天真实成功的抓取轮次；
   - 每成功抓取一次，依次递进，计算「从该轮到起点」所有轮次的累计平均耗时；
     以最近一次递进得到的平均耗时作为该站平均抓取速度；
-  - 目标节拍：当前 2 小时窗口尚无成功记录时取当前窗口起点（如 04:00:00），
-    否则取下一窗口起点；预计完成时间 = 目标节拍起点 + 平均耗时。
+  - 目标节拍始终为「当前 2 小时窗口起点」（如 04:00:00，即本轮触发时刻），
+    只有跨过下一个偶数整点才切换到下一轮；预计完成时间 = 当前窗口起点 + 平均耗时。
+    当前窗口的抓取尚未结束，其过程写入不计入已完成的成功轮次，等下一窗口开始
+    时才作为一轮完整成功记录递进纳入平均。
 
 产物 data/fetch_eta.json 由本脚本提交到 main，供 index.html 抓取状态弹窗读取；
 进度条仍完全由 data/fetch_progress.json 的真实进度驱动，本脚本不改动进度。
@@ -246,7 +248,7 @@ def main():
     for key, name, path in SITES:
         by_slot = {}
         for r in (cached_rounds.get(key) or []):
-            if valid_round(r, first_slot, cur_slot):
+            if valid_round(r, first_slot, cur_slot - SLOT):
                 by_slot[int(r["slot"])] = {
                     "slot": int(r["slot"]),
                     "done_epoch": int(r["done_epoch"]),
@@ -255,8 +257,8 @@ def main():
                     "updated": r.get("updated", ""),
                 }
 
-        # 当前窗口始终重查（抓取进行中完成时刻可能更新）；已结束窗口仅补齐缓存中缺失的
-        need_slots = {s for s in range(first_slot, cur_slot, SLOT) if s not in by_slot} | {cur_slot}
+        # 仅统计已结束窗口的成功轮次；当前窗口仍在执行中，过程提交不计入
+        need_slots = {s for s in range(first_slot, cur_slot, SLOT) if s not in by_slot}
 
         cs = commits_since(args.repo, path, utc_str(first_slot), args.token)
         cand = collections.defaultdict(list)
@@ -269,7 +271,7 @@ def main():
             # 同时把提交归入所在窗口与前一窗口作为候选。
             s = int(ct // SLOT) * SLOT
             for w in (s, s - SLOT):
-                if w >= first_slot and w <= cur_slot:
+                if w >= first_slot and w < cur_slot:
                     cand[w].append((ct, sha))
 
         fetched = 0
@@ -315,8 +317,8 @@ def main():
             print("[eta] %s 无真实成功轮次，不输出估算值" % key)
             continue
         avg_s = prog[-1]["avg_s"]
-        # 当前窗口尚无成功记录 -> 预计本轮完成；否则预计下一轮完成
-        target_slot = cur_slot if cur_slot not in by_slot else cur_slot + SLOT
+        # 始终预估当前窗口（本轮触发）的完成时间；跨过下一个偶数整点后才切换下一轮
+        target_slot = cur_slot
         eta_epoch = target_slot + avg_s
         sites[key] = {
             "name": name,

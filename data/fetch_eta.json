@@ -1,12 +1,12 @@
 {
  "policy": "real-git-history-only",
- "generated_at": "2026-12-26 04:40:38",
+ "generated_at": "2026-12-26 04:53:19",
  "timezone": "Asia/Shanghai",
  "baseline_days": 14,
  "data_days": 14,
  "slot_seconds": 7200,
- "origin_bj": "2026-12-12 04:40:38",
- "data_start_bj": "2026-12-12 04:40:38",
+ "origin_bj": "2026-12-12 04:53:19",
+ "data_start_bj": "2026-12-12 04:53:19",
  "sources": [
   "data/latest.json",
   "lt/data/latest.json",
@@ -16,14 +16,14 @@
  "sites": {
   "mobile": {
    "name": "中国移动",
-   "eta_hms": "07:16:05",
-   "eta_bj": "2026-12-26 07:16:05",
-   "eta_epoch": 1798240565,
-   "target_slot_bj": "2026-12-26 06:00:00",
-   "avg_s": 4565,
-   "rounds": 18,
+   "eta_hms": "05:18:24",
+   "eta_bj": "2026-12-26 05:18:24",
+   "eta_epoch": 1798233504,
+   "target_slot_bj": "2026-12-26 04:00:00",
+   "avg_s": 4704,
+   "rounds": 17,
    "first_slot_bj": "2026-12-24 18:00:00",
-   "last_slot_bj": "2026-12-26 04:00:00",
+   "last_slot_bj": "2026-12-26 02:00:00",
    "progression": [
     {
      "slot_bj": "2026-12-24 18:00:00",
@@ -109,24 +109,19 @@
      "slot_bj": "2026-12-26 02:00:00",
      "duration_s": 3615,
      "avg_s": 4704
-    },
-    {
-     "slot_bj": "2026-12-26 04:00:00",
-     "duration_s": 2208,
-     "avg_s": 4565
     }
    ]
   },
   "unicom": {
    "name": "中国联通",
-   "eta_hms": "07:14:49",
-   "eta_bj": "2026-12-26 07:14:49",
-   "eta_epoch": 1798240489,
-   "target_slot_bj": "2026-12-26 06:00:00",
-   "avg_s": 4489,
-   "rounds": 18,
+   "eta_hms": "05:17:03",
+   "eta_bj": "2026-12-26 05:17:03",
+   "eta_epoch": 1798233423,
+   "target_slot_bj": "2026-12-26 04:00:00",
+   "avg_s": 4623,
+   "rounds": 17,
    "first_slot_bj": "2026-12-24 16:00:00",
-   "last_slot_bj": "2026-12-26 04:00:00",
+   "last_slot_bj": "2026-12-26 02:00:00",
    "progression": [
     {
      "slot_bj": "2026-12-24 16:00:00",
@@ -212,24 +207,19 @@
      "slot_bj": "2026-12-26 02:00:00",
      "duration_s": 3624,
      "avg_s": 4623
-    },
-    {
-     "slot_bj": "2026-12-26 04:00:00",
-     "duration_s": 2216,
-     "avg_s": 4489
     }
    ]
   },
   "telecom": {
    "name": "中国电信",
-   "eta_hms": "07:11:15",
-   "eta_bj": "2026-12-26 07:11:15",
-   "eta_epoch": 1798240275,
-   "target_slot_bj": "2026-12-26 06:00:00",
-   "avg_s": 4275,
-   "rounds": 18,
+   "eta_hms": "05:13:15",
+   "eta_bj": "2026-12-26 05:13:15",
+   "eta_epoch": 1798233195,
+   "target_slot_bj": "2026-12-26 04:00:00",
+   "avg_s": 4395,
+   "rounds": 17,
    "first_slot_bj": "2026-12-24 16:00:00",
-   "last_slot_bj": "2026-12-26 04:00:00",
+   "last_slot_bj": "2026-12-26 02:00:00",
    "progression": [
     {
      "slot_bj": "2026-12-24 16:00:00",
@@ -315,24 +305,19 @@
      "slot_bj": "2026-12-26 02:00:00",
      "duration_s": 3643,
      "avg_s": 4395
-    },
-    {
-     "slot_bj": "2026-12-26 04:00:00",
-     "duration_s": 2238,
-     "avg_s": 4275
     }
    ]
   },
   "gb": {
    "name": "中国广电",
-   "eta_hms": "07:05:27",
-   "eta_bj": "2026-12-26 07:05:27",
-   "eta_epoch": 1798239927,
-   "target_slot_bj": "2026-12-26 06:00:00",
-   "avg_s": 3927,
-   "rounds": 18,
+   "eta_hms": "05:07:06",
+   "eta_bj": "2026-12-26 05:07:06",
+   "eta_epoch": 1798232826,
+   "target_slot_bj": "2026-12-26 04:00:00",
+   "avg_s": 4026,
+   "rounds": 17,
    "first_slot_bj": "2026-12-24 16:00:00",
-   "last_slot_bj": "2026-12-26 04:00:00",
+   "last_slot_bj": "2026-12-26 02:00:00",
    "progression": [
     {
      "slot_bj": "2026-12-24 16:00:00",
@@ -418,11 +403,6 @@
      "slot_bj": "2026-12-26 02:00:00",
      "duration_s": 3648,
      "avg_s": 4026
-    },
-    {
-     "slot_bj": "2026-12-26 04:00:00",
-     "duration_s": 2244,
-     "avg_s": 3927
     }
    ]
   }
@@ -547,13 +527,6 @@
     "duration_s": 3615,
     "commit_sha": "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e",
     "updated": "2026-12-26 03:00:15"
-   },
-   {
-    "slot": 1798228800,
-    "done_epoch": 1798231008,
-    "duration_s": 2208,
-    "commit_sha": "a3d8892deff12fca4a5c282eaa8a69dc2fe392ce",
-    "updated": "2026-12-26 04:36:48"
    }
   ],
   "unicom": [
@@ -675,13 +648,6 @@
     "duration_s": 3624,
     "commit_sha": "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e",
     "updated": "2026-12-25 19:00:24"
-   },
-   {
-    "slot": 1798228800,
-    "done_epoch": 1798231016,
-    "duration_s": 2216,
-    "commit_sha": "a3d8892deff12fca4a5c282eaa8a69dc2fe392ce",
-    "updated": "2026-12-25 20:36:56"
    }
   ],
   "telecom": [
@@ -803,13 +769,6 @@
     "duration_s": 3643,
     "commit_sha": "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e",
     "updated": "2026-12-25 19:00:43"
-   },
-   {
-    "slot": 1798228800,
-    "done_epoch": 1798231038,
-    "duration_s": 2238,
-    "commit_sha": "a3d8892deff12fca4a5c282eaa8a69dc2fe392ce",
-    "updated": "2026-12-25 20:37:18"
    }
   ],
   "gb": [
@@ -931,13 +890,6 @@
     "duration_s": 3648,
     "commit_sha": "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e",
     "updated": "2026-12-25 19:00:48"
-   },
-   {
-    "slot": 1798228800,
-    "done_epoch": 1798231044,
-    "duration_s": 2244,
-    "commit_sha": "a3d8892deff12fca4a5c282eaa8a69dc2fe392ce",
-    "updated": "2026-12-25 20:37:24"
    }
   ]
  }
