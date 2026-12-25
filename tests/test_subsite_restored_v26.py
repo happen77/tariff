@@ -87,16 +87,26 @@ for prefix, name in (("lt/", "联通"), ("dx/", "电信"), ("gd/", "广电")):
     check(bad_added == 0, "%s added 中无超过宽限期的历史补录" % name)
     check(total_rst > 0, "%s 存量补录已迁移为恢复（%d 条）" % (name, total_rst))
 
-# 3. 抓取状态汇总与工作流口径一致
+# 3. 抓取状态汇总（V28 当日累计）与当天全部历史口径一致
+import datetime, time
 status = json.loads((ROOT / "data/fetch_status.json").read_text("utf-8"))
 by_key = {s["key"]: s for s in status["sites"]}
+today = datetime.datetime.fromtimestamp(
+    time.time() + 8 * 3600, datetime.timezone.utc).strftime("%Y-%m-%d")
 for key, prefix, name in (("unicom", "lt/", "联通"), ("telecom", "dx/", "电信"), ("gb", "gd/", "广电")):
     hist = json.loads((ROOT / prefix / "data/history.json").read_text("utf-8"))
-    e = hist[-1] if hist else {}
-    rst = sum(v.get("restored", 0) or 0 for v in e.values() if isinstance(v, dict))
-    add = sum(v.get("added", 0) or 0 for v in e.values() if isinstance(v, dict))
+    rst = add = 0
+    for rec in hist:
+        try:
+            dt = datetime.datetime.strptime(str(rec.get("ts") or "")[:19], "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            continue
+        if (dt + datetime.timedelta(hours=8)).strftime("%Y-%m-%d") != today:
+            continue
+        rst += sum(v.get("restored", 0) or 0 for v in rec.values() if isinstance(v, dict))
+        add += sum(v.get("added", 0) or 0 for v in rec.values() if isinstance(v, dict))
     check(by_key[key]["rst"] == rst and by_key[key]["add"] == add,
-          "%s 抓取状态与末条历史一致（新增%d / 恢复%d）" % (name, add, rst))
+          "%s 抓取状态与当日累计一致（新增%d / 恢复%d）" % (name, add, rst))
 
 wf = (ROOT / ".github/workflows/fetch-status.yml").read_text("utf-8")
 check('"restored_names"' in wf, "抓取状态工作流示例包含补录业务")

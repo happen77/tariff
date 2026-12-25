@@ -25,6 +25,7 @@ on:
 
 permissions:
   actions: write
+  contents: write   # 更新 data/fetch_progress.json 供抓取状态弹窗进度条使用
 
 concurrency:
   group: ops-heartbeat
@@ -36,6 +37,10 @@ jobs:
     # 同 mobile-heartbeat：长驻 job 卡死会永久占用 runner 与并发组，缩到 120 分钟
     timeout-minutes: 120
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: 循环驱动三家抓取
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -147,6 +152,9 @@ jobs:
           while :; do
             LEFT=$(( DEADLINE - $(date -u +%s) ))
             [ "$LEFT" -le 0 ] && break
+
+            # 四站抓取进度快照（弹窗进度条数据源）；脚本内 90 秒节流、内容不变不提交
+            python3 scripts/build_fetch_progress.py --token "$GH_TOKEN" 2>&1 | tail -3 || true
 
             SINCE=$(( $(date -u +%s) % SLOT ))
             if [ "$SINCE" -gt "$WINDOW" ]; then

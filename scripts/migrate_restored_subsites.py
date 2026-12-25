@@ -90,30 +90,53 @@ def rebuild_status():
         fetch = latest.get("updated") or ""
         tz = 8 if key == "mobile" else 0
         entry = hist[-1] if isinstance(hist, list) and hist else None
+        today_bj = datetime.datetime.fromtimestamp(
+            now_utc + 8 * 3600, datetime.timezone.utc).strftime("%Y-%m-%d")
         add = dele = mod = rst = 0
         samples = []
+        seen_samples = set()
         changed = False
+        today_rounds = 0
         if entry and entry.get("ts"):
             fetch_ts = normal_epoch(fetch, now_utc)
             change_ts = epoch(entry["ts"], tz)
             changed = (fetch_ts is not None and change_ts is not None
                        and fetch_ts - change_ts <= 3600)
-            for prov, val in entry.items():
+        # __V28_TODAY_TOTAL：与 fetch-status.yml 同口径，当天（北京时间）全部历史记录累加
+        for rec in reversed(hist or []):
+            if not isinstance(rec, dict) or not rec.get("ts"):
+                continue
+            ut = epoch(rec["ts"], tz)
+            if ut is None:
+                continue
+            bj_day = datetime.datetime.fromtimestamp(
+                ut + 8 * 3600, datetime.timezone.utc).strftime("%Y-%m-%d")
+            if bj_day != today_bj:
+                continue
+            today_rounds += 1
+            for prov, val in rec.items():
                 if prov == "ts" or not isinstance(val, dict):
                     continue
                 add += val.get("added", 0) or 0
                 dele += val.get("removed", 0) or 0
                 mod += val.get("modified", 0) or 0
                 rst += val.get("restored", 0) or 0
-                for kind in ("added_names", "removed_names", "modified_names", "restored_names"):
+                for kind in ("restored_names", "added_names", "removed_names", "modified_names"):
                     for item in (val.get(kind) or [])[:1]:
-                        if len(samples) < 3:
-                            samples.append("%s：%s" % (prov_name.get(prov, prov), item))
+                        tag = "%s：%s" % (prov_name.get(prov, prov), item)
+                        if tag not in seen_samples and len(samples) < 3:
+                            seen_samples.add(tag)
+                            samples.append(tag)
         ft = normal_epoch(fetch, now_utc)
+        show = bj_of(ft) if ft is not None else (fetch or "")
         out.append({
             "key": key, "name": name, "fetch": fetch,
             "utc": int(ft) if ft is not None else None,
-            "show": bj_of(ft) if ft is not None else (fetch or ""),
+            "show": show,
+            "done_hms": show[-8:] if len(show) >= 8 else "",
+            "today": today_bj,
+            "today_rounds": today_rounds,
+            "scope": "today",
             "changed": changed,
             "add": add, "del": dele, "mod": mod, "rst": rst,
             "samples": samples[:3],

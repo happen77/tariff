@@ -1,0 +1,30 @@
+{
+ "generated_at": "2026-12-25 22:58:04",
+ "slot": "2026-12-25 22:00:00",
+ "sites": {
+  "mobile": {
+   "state": "done",
+   "pct": 100,
+   "done_hms": "22:51:17",
+   "mode": "main"
+  },
+  "unicom": {
+   "state": "done",
+   "pct": 100,
+   "done_hms": "22:51:23",
+   "mode": "main"
+  },
+  "telecom": {
+   "state": "done",
+   "pct": 100,
+   "done_hms": "22:51:40",
+   "mode": "main"
+  },
+  "gb": {
+   "state": "done",
+   "pct": 100,
+   "done_hms": "22:51:44",
+   "mode": "main"
+  }
+ }
+}

@@ -565,7 +565,7 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  if (/\/data\/fetch_status\.json$/.test(url.pathname)) {
+  if (/\/data\/(fetch_status|fetch_progress)\.json$/.test(url.pathname)) {
     event.respondWith(networkFirst(request, url));
     return;
   }
