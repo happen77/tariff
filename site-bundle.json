@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "3559b165",
-  "size": 864261,
+  "hash": "fe5f1ae6",
+  "size": 837333,
   "files": 58,
-  "generated_at": "2026-12-25 21:14:19",
+  "generated_at": "2026-12-25 21:37:37",
   "sites": {
     "mobile": {
       "updated": "2026-12-26 04:36:48",
@@ -3420,8 +3420,8 @@
     },
     {
       "path": "data/hist/2026-12-26-04-26-37.json",
-      "size": 1550634,
-      "hash": "a23435de"
+      "size": 817711,
+      "hash": "84971d39"
     },
     {
       "path": "data/hist_full.json",
@@ -3435,8 +3435,8 @@
     },
     {
       "path": "data/history.json",
-      "size": 3085117,
-      "hash": "5834fc54"
+      "size": 2890964,
+      "hash": "09b39f98"
     },
     {
       "path": "data/history.json.bak",
@@ -3445,8 +3445,8 @@
     },
     {
       "path": "data/history_recent.json",
-      "size": 1613313,
-      "hash": "980aa262"
+      "size": 1419160,
+      "hash": "b18c447a"
     },
     {
       "path": "data/history_version.json",
@@ -3610,13 +3610,13 @@
     },
     {
       "path": "data/hpacks/day-20261226.json.gz",
-      "size": 296007,
-      "hash": "f08866ed"
+      "size": 184250,
+      "hash": "b5bb06c4"
     },
     {
       "path": "data/hpacks/manifest.json",
       "size": 3781,
-      "hash": "39b94821"
+      "hash": "0699bdba"
     },
     {
       "path": "data/hubei.json",
@@ -52470,8 +52470,8 @@
     },
     {
       "path": "dx/data/hist/2026-12-26-04-29-18.json",
-      "size": 1005345,
-      "hash": "95f78b64"
+      "size": 749982,
+      "hash": "b1a69cf9"
     },
     {
       "path": "dx/data/hist_full.json",
@@ -52480,8 +52480,8 @@
     },
     {
       "path": "dx/data/history.json",
-      "size": 889948,
-      "hash": "61530eb2"
+      "size": 869910,
+      "hash": "76008a6c"
     },
     {
       "path": "dx/data/history_version.json",
@@ -52615,13 +52615,13 @@
     },
     {
       "path": "dx/data/hpacks/day-20261226.json.gz",
-      "size": 268364,
-      "hash": "8164cf5c"
+      "size": 220907,
+      "hash": "8c747ce8"
     },
     {
       "path": "dx/data/hpacks/manifest.json",
       "size": 3104,
-      "hash": "1400096f"
+      "hash": "5744cc3b"
     },
     {
       "path": "dx/data/hubei.json",
@@ -53550,8 +53550,8 @@
     },
     {
       "path": "gd/data/hist/2026-12-26-04-29-41.json",
-      "size": 524816,
-      "hash": "42c21c74"
+      "size": 377245,
+      "hash": "da51fdc5"
     },
     {
       "path": "gd/data/hist_full.json",
@@ -53560,8 +53560,8 @@
     },
     {
       "path": "gd/data/history.json",
-      "size": 119460,
-      "hash": "806866b2"
+      "size": 114034,
+      "hash": "f90e184f"
     },
     {
       "path": "gd/data/history_version.json",
@@ -53690,13 +53690,13 @@
     },
     {
       "path": "gd/data/hpacks/day-20261226.json.gz",
-      "size": 76684,
-      "hash": "5e1ea8be"
+      "size": 60979,
+      "hash": "4bf37922"
     },
     {
       "path": "gd/data/hpacks/manifest.json",
       "size": 2964,
-      "hash": "2c785145"
+      "hash": "d52d15e0"
     },
     {
       "path": "gd/data/hubei.json",
@@ -54015,8 +54015,8 @@
     },
     {
       "path": "index.html",
-      "size": 442209,
-      "hash": "1f305b80"
+      "size": 443024,
+      "hash": "846d43ce"
     },
     {
       "path": "line-router.js",
@@ -54710,8 +54710,8 @@
     },
     {
       "path": "lt/data/hist/2026-12-26-04-28-31.json",
-      "size": 362974,
-      "hash": "518e494e"
+      "size": 193357,
+      "hash": "cfe62e84"
     },
     {
       "path": "lt/data/hist_full.json",
@@ -54720,8 +54720,8 @@
     },
     {
       "path": "lt/data/history.json",
-      "size": 705487,
-      "hash": "c053f725"
+      "size": 696570,
+      "hash": "ec4d3322"
     },
     {
       "path": "lt/data/history_version.json",
@@ -54860,13 +54860,13 @@
     },
     {
       "path": "lt/data/hpacks/day-20261226.json.gz",
-      "size": 54987,
-      "hash": "cee7a6a8"
+      "size": 35118,
+      "hash": "96f52a09"
     },
     {
       "path": "lt/data/hpacks/manifest.json",
       "size": 3201,
-      "hash": "4918cf81"
+      "hash": "7431baa2"
     },
     {
       "path": "lt/data/hubei.json",
