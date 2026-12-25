@@ -1,0 +1,966 @@
+{
+ "policy": "real-git-history-only",
+ "generated_at": "2026-12-26 04:21:37",
+ "timezone": "Asia/Shanghai",
+ "baseline_days": 14,
+ "data_days": 2,
+ "slot_seconds": 7200,
+ "origin_bj": "2026-12-12 04:21:37",
+ "data_start_bj": "2026-12-24 04:21:37",
+ "last_commit_date": "2026-12-25T19:00:53Z",
+ "sources": [
+  "data/latest.json",
+  "lt/data/latest.json",
+  "dx/data/latest.json",
+  "gd/data/latest.json"
+ ],
+ "sites": {
+  "mobile": {
+   "name": "中国移动",
+   "eta_hms": "05:18:24",
+   "eta_bj": "2026-12-26 05:18:24",
+   "eta_epoch": 1798233504,
+   "target_slot_bj": "2026-12-26 04:00:00",
+   "avg_s": 4704,
+   "rounds": 17,
+   "first_slot_bj": "2026-12-24 18:00:00",
+   "last_slot_bj": "2026-12-26 02:00:00",
+   "progression": [
+    {
+     "slot_bj": "2026-12-24 18:00:00",
+     "duration_s": 6173,
+     "avg_s": 6173
+    },
+    {
+     "slot_bj": "2026-12-24 20:00:00",
+     "duration_s": 6811,
+     "avg_s": 6492
+    },
+    {
+     "slot_bj": "2026-12-24 22:00:00",
+     "duration_s": 4951,
+     "avg_s": 5978
+    },
+    {
+     "slot_bj": "2026-12-25 00:00:00",
+     "duration_s": 6056,
+     "avg_s": 5998
+    },
+    {
+     "slot_bj": "2026-12-25 02:00:00",
+     "duration_s": 6354,
+     "avg_s": 6069
+    },
+    {
+     "slot_bj": "2026-12-25 04:00:00",
+     "duration_s": 3178,
+     "avg_s": 5587
+    },
+    {
+     "slot_bj": "2026-12-25 06:00:00",
+     "duration_s": 5009,
+     "avg_s": 5505
+    },
+    {
+     "slot_bj": "2026-12-25 08:00:00",
+     "duration_s": 2207,
+     "avg_s": 5092
+    },
+    {
+     "slot_bj": "2026-12-25 10:00:00",
+     "duration_s": 2304,
+     "avg_s": 4783
+    },
+    {
+     "slot_bj": "2026-12-25 12:00:00",
+     "duration_s": 4633,
+     "avg_s": 4768
+    },
+    {
+     "slot_bj": "2026-12-25 14:00:00",
+     "duration_s": 3624,
+     "avg_s": 4664
+    },
+    {
+     "slot_bj": "2026-12-25 16:00:00",
+     "duration_s": 6152,
+     "avg_s": 4788
+    },
+    {
+     "slot_bj": "2026-12-25 18:00:00",
+     "duration_s": 6457,
+     "avg_s": 4916
+    },
+    {
+     "slot_bj": "2026-12-25 20:00:00",
+     "duration_s": 5047,
+     "avg_s": 4925
+    },
+    {
+     "slot_bj": "2026-12-25 22:00:00",
+     "duration_s": 3077,
+     "avg_s": 4802
+    },
+    {
+     "slot_bj": "2026-12-26 00:00:00",
+     "duration_s": 4313,
+     "avg_s": 4772
+    },
+    {
+     "slot_bj": "2026-12-26 02:00:00",
+     "duration_s": 3615,
+     "avg_s": 4704
+    }
+   ]
+  },
+  "unicom": {
+   "name": "中国联通",
+   "eta_hms": "05:17:04",
+   "eta_bj": "2026-12-26 05:17:04",
+   "eta_epoch": 1798233424,
+   "target_slot_bj": "2026-12-26 04:00:00",
+   "avg_s": 4624,
+   "rounds": 17,
+   "first_slot_bj": "2026-12-24 16:00:00",
+   "last_slot_bj": "2026-12-26 02:00:00",
+   "progression": [
+    {
+     "slot_bj": "2026-12-24 16:00:00",
+     "duration_s": 5653,
+     "avg_s": 5653
+    },
+    {
+     "slot_bj": "2026-12-24 18:00:00",
+     "duration_s": 6181,
+     "avg_s": 5917
+    },
+    {
+     "slot_bj": "2026-12-24 20:00:00",
+     "duration_s": 5275,
+     "avg_s": 5703
+    },
+    {
+     "slot_bj": "2026-12-24 22:00:00",
+     "duration_s": 4961,
+     "avg_s": 5518
+    },
+    {
+     "slot_bj": "2026-12-25 00:00:00",
+     "duration_s": 6063,
+     "avg_s": 5627
+    },
+    {
+     "slot_bj": "2026-12-25 04:00:00",
+     "duration_s": 3186,
+     "avg_s": 5220
+    },
+    {
+     "slot_bj": "2026-12-25 06:00:00",
+     "duration_s": 5017,
+     "avg_s": 5191
+    },
+    {
+     "slot_bj": "2026-12-25 08:00:00",
+     "duration_s": 2216,
+     "avg_s": 4819
+    },
+    {
+     "slot_bj": "2026-12-25 10:00:00",
+     "duration_s": 2313,
+     "avg_s": 4541
+    },
+    {
+     "slot_bj": "2026-12-25 12:00:00",
+     "duration_s": 4635,
+     "avg_s": 4550
+    },
+    {
+     "slot_bj": "2026-12-25 14:00:00",
+     "duration_s": 3630,
+     "avg_s": 4466
+    },
+    {
+     "slot_bj": "2026-12-25 16:00:00",
+     "duration_s": 6523,
+     "avg_s": 4638
+    },
+    {
+     "slot_bj": "2026-12-25 18:00:00",
+     "duration_s": 6460,
+     "avg_s": 4778
+    },
+    {
+     "slot_bj": "2026-12-25 20:00:00",
+     "duration_s": 5050,
+     "avg_s": 4797
+    },
+    {
+     "slot_bj": "2026-12-25 22:00:00",
+     "duration_s": 3083,
+     "avg_s": 4683
+    },
+    {
+     "slot_bj": "2026-12-26 00:00:00",
+     "duration_s": 4746,
+     "avg_s": 4687
+    },
+    {
+     "slot_bj": "2026-12-26 02:00:00",
+     "duration_s": 3624,
+     "avg_s": 4624
+    }
+   ]
+  },
+  "telecom": {
+   "name": "中国电信",
+   "eta_hms": "05:13:15",
+   "eta_bj": "2026-12-26 05:13:15",
+   "eta_epoch": 1798233195,
+   "target_slot_bj": "2026-12-26 04:00:00",
+   "avg_s": 4395,
+   "rounds": 17,
+   "first_slot_bj": "2026-12-24 16:00:00",
+   "last_slot_bj": "2026-12-26 02:00:00",
+   "progression": [
+    {
+     "slot_bj": "2026-12-24 16:00:00",
+     "duration_s": 5674,
+     "avg_s": 5674
+    },
+    {
+     "slot_bj": "2026-12-24 18:00:00",
+     "duration_s": 6203,
+     "avg_s": 5938
+    },
+    {
+     "slot_bj": "2026-12-24 20:00:00",
+     "duration_s": 5285,
+     "avg_s": 5721
+    },
+    {
+     "slot_bj": "2026-12-24 22:00:00",
+     "duration_s": 4984,
+     "avg_s": 5536
+    },
+    {
+     "slot_bj": "2026-12-25 00:00:00",
+     "duration_s": 6075,
+     "avg_s": 5644
+    },
+    {
+     "slot_bj": "2026-12-25 04:00:00",
+     "duration_s": 3202,
+     "avg_s": 5237
+    },
+    {
+     "slot_bj": "2026-12-25 06:00:00",
+     "duration_s": 5033,
+     "avg_s": 5208
+    },
+    {
+     "slot_bj": "2026-12-25 08:00:00",
+     "duration_s": 2239,
+     "avg_s": 4837
+    },
+    {
+     "slot_bj": "2026-12-25 10:00:00",
+     "duration_s": 2337,
+     "avg_s": 4559
+    },
+    {
+     "slot_bj": "2026-12-25 12:00:00",
+     "duration_s": 4640,
+     "avg_s": 4567
+    },
+    {
+     "slot_bj": "2026-12-25 14:00:00",
+     "duration_s": 3646,
+     "avg_s": 4483
+    },
+    {
+     "slot_bj": "2026-12-25 16:00:00",
+     "duration_s": 6173,
+     "avg_s": 4624
+    },
+    {
+     "slot_bj": "2026-12-25 18:00:00",
+     "duration_s": 2906,
+     "avg_s": 4492
+    },
+    {
+     "slot_bj": "2026-12-25 20:00:00",
+     "duration_s": 5055,
+     "avg_s": 4532
+    },
+    {
+     "slot_bj": "2026-12-25 22:00:00",
+     "duration_s": 3100,
+     "avg_s": 4437
+    },
+    {
+     "slot_bj": "2026-12-26 00:00:00",
+     "duration_s": 4513,
+     "avg_s": 4442
+    },
+    {
+     "slot_bj": "2026-12-26 02:00:00",
+     "duration_s": 3643,
+     "avg_s": 4395
+    }
+   ]
+  },
+  "gb": {
+   "name": "中国广电",
+   "eta_hms": "05:07:06",
+   "eta_bj": "2026-12-26 05:07:06",
+   "eta_epoch": 1798232826,
+   "target_slot_bj": "2026-12-26 04:00:00",
+   "avg_s": 4026,
+   "rounds": 17,
+   "first_slot_bj": "2026-12-24 16:00:00",
+   "last_slot_bj": "2026-12-26 02:00:00",
+   "progression": [
+    {
+     "slot_bj": "2026-12-24 16:00:00",
+     "duration_s": 5680,
+     "avg_s": 5680
+    },
+    {
+     "slot_bj": "2026-12-24 18:00:00",
+     "duration_s": 6209,
+     "avg_s": 5944
+    },
+    {
+     "slot_bj": "2026-12-24 20:00:00",
+     "duration_s": 3372,
+     "avg_s": 5087
+    },
+    {
+     "slot_bj": "2026-12-24 22:00:00",
+     "duration_s": 4990,
+     "avg_s": 5063
+    },
+    {
+     "slot_bj": "2026-12-25 00:00:00",
+     "duration_s": 6271,
+     "avg_s": 5304
+    },
+    {
+     "slot_bj": "2026-12-25 04:00:00",
+     "duration_s": 3206,
+     "avg_s": 4955
+    },
+    {
+     "slot_bj": "2026-12-25 06:00:00",
+     "duration_s": 5037,
+     "avg_s": 4966
+    },
+    {
+     "slot_bj": "2026-12-25 08:00:00",
+     "duration_s": 2243,
+     "avg_s": 4626
+    },
+    {
+     "slot_bj": "2026-12-25 10:00:00",
+     "duration_s": 2342,
+     "avg_s": 4372
+    },
+    {
+     "slot_bj": "2026-12-25 12:00:00",
+     "duration_s": 2540,
+     "avg_s": 4189
+    },
+    {
+     "slot_bj": "2026-12-25 14:00:00",
+     "duration_s": 3649,
+     "avg_s": 4140
+    },
+    {
+     "slot_bj": "2026-12-25 16:00:00",
+     "duration_s": 6656,
+     "avg_s": 4350
+    },
+    {
+     "slot_bj": "2026-12-25 18:00:00",
+     "duration_s": 2912,
+     "avg_s": 4239
+    },
+    {
+     "slot_bj": "2026-12-25 20:00:00",
+     "duration_s": 2244,
+     "avg_s": 4096
+    },
+    {
+     "slot_bj": "2026-12-25 22:00:00",
+     "duration_s": 3104,
+     "avg_s": 4030
+    },
+    {
+     "slot_bj": "2026-12-26 00:00:00",
+     "duration_s": 4344,
+     "avg_s": 4050
+    },
+    {
+     "slot_bj": "2026-12-26 02:00:00",
+     "duration_s": 3648,
+     "avg_s": 4026
+    }
+   ]
+  }
+ },
+ "rounds": {
+  "mobile": [
+   {
+    "slot": 1798106400,
+    "done_epoch": 1798112573,
+    "duration_s": 6173,
+    "commit_sha": "b5a4b69b3a7b9289565ede1689099eb622862210",
+    "updated": "2026-12-24 19:42:53"
+   },
+   {
+    "slot": 1798113600,
+    "done_epoch": 1798120411,
+    "duration_s": 6811,
+    "commit_sha": "8608dfc90101eb325dcbaf580e6ea079dc17d689",
+    "updated": "2026-12-24 21:53:31"
+   },
+   {
+    "slot": 1798120800,
+    "done_epoch": 1798125751,
+    "duration_s": 4951,
+    "commit_sha": "8b2d49fe0f8b328d293d0c5e2b93c924784b0c28",
+    "updated": "2026-12-24 23:22:31"
+   },
+   {
+    "slot": 1798128000,
+    "done_epoch": 1798134056,
+    "duration_s": 6056,
+    "commit_sha": "0d525704ac9552c134795d0ef7da7f8b9cb4534d",
+    "updated": "2026-12-25 01:40:56"
+   },
+   {
+    "slot": 1798135200,
+    "done_epoch": 1798141554,
+    "duration_s": 6354,
+    "commit_sha": "dc39aae0c429e0918feeefdef144f55533250eba",
+    "updated": "2026-12-25 03:45:54"
+   },
+   {
+    "slot": 1798142400,
+    "done_epoch": 1798145578,
+    "duration_s": 3178,
+    "commit_sha": "22c6d938a92a6a21a9485b4c86d62822ef90f1cf",
+    "updated": "2026-12-25 04:52:58"
+   },
+   {
+    "slot": 1798149600,
+    "done_epoch": 1798154609,
+    "duration_s": 5009,
+    "commit_sha": "dbf09646eb5d8e852cce6ad88ce862e410691f33",
+    "updated": "2026-12-25 07:23:29"
+   },
+   {
+    "slot": 1798156800,
+    "done_epoch": 1798159007,
+    "duration_s": 2207,
+    "commit_sha": "cb82efb872c1fc26cfa19271843bd0dec3adba56",
+    "updated": "2026-12-25 08:36:47"
+   },
+   {
+    "slot": 1798164000,
+    "done_epoch": 1798166304,
+    "duration_s": 2304,
+    "commit_sha": "d5534efab0a94107fa31232a979a3b993a2a0a9d",
+    "updated": "2026-12-25 10:38:24"
+   },
+   {
+    "slot": 1798171200,
+    "done_epoch": 1798175833,
+    "duration_s": 4633,
+    "commit_sha": "df1dea5451dea12799b7dff49b98247fb16ecae3",
+    "updated": "2026-12-25 13:17:13"
+   },
+   {
+    "slot": 1798178400,
+    "done_epoch": 1798182024,
+    "duration_s": 3624,
+    "commit_sha": "4473bf025b1708aa681f549f296addd365e7d32f",
+    "updated": "2026-12-25 15:00:24"
+   },
+   {
+    "slot": 1798185600,
+    "done_epoch": 1798191752,
+    "duration_s": 6152,
+    "commit_sha": "8b98929cd53fb3a109415422d40e9e9ff0dce9fd",
+    "updated": "2026-12-25 17:42:32"
+   },
+   {
+    "slot": 1798192800,
+    "done_epoch": 1798199257,
+    "duration_s": 6457,
+    "commit_sha": "1db6617fd906faf7e1fed2b9c35d9faa193ef47e",
+    "updated": "2026-12-25 19:47:37"
+   },
+   {
+    "slot": 1798200000,
+    "done_epoch": 1798205047,
+    "duration_s": 5047,
+    "commit_sha": "5db25541f01ff68f2b18e55ec089b38b82e2905c",
+    "updated": "2026-12-25 21:24:07"
+   },
+   {
+    "slot": 1798207200,
+    "done_epoch": 1798210277,
+    "duration_s": 3077,
+    "commit_sha": "f3cf7b0bbc25f933c6aa6e92f22812936339f1d0",
+    "updated": "2026-12-25 22:51:17"
+   },
+   {
+    "slot": 1798214400,
+    "done_epoch": 1798218713,
+    "duration_s": 4313,
+    "commit_sha": "ce00314ae4b8c07dbbea0ab5e39b2b2901ad59c5",
+    "updated": "2026-12-26 01:11:53"
+   },
+   {
+    "slot": 1798221600,
+    "done_epoch": 1798225215,
+    "duration_s": 3615,
+    "commit_sha": "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e",
+    "updated": "2026-12-26 03:00:15"
+   }
+  ],
+  "unicom": [
+   {
+    "slot": 1798099200,
+    "done_epoch": 1798104853,
+    "duration_s": 5653,
+    "commit_sha": "0759ac4ca1e486b38c79c700f4e2811d51b9483e",
+    "updated": "2026-12-24 09:34:13"
+   },
+   {
+    "slot": 1798106400,
+    "done_epoch": 1798112581,
+    "duration_s": 6181,
+    "commit_sha": "b5a4b69b3a7b9289565ede1689099eb622862210",
+    "updated": "2026-12-24 11:43:01"
+   },
+   {
+    "slot": 1798113600,
+    "done_epoch": 1798118875,
+    "duration_s": 5275,
+    "commit_sha": "17da78c9a89f565067ab0a7a3637acf66e857f3e",
+    "updated": "2026-12-24 13:27:55"
+   },
+   {
+    "slot": 1798120800,
+    "done_epoch": 1798125761,
+    "duration_s": 4961,
+    "commit_sha": "8b2d49fe0f8b328d293d0c5e2b93c924784b0c28",
+    "updated": "2026-12-24 15:22:41"
+   },
+   {
+    "slot": 1798128000,
+    "done_epoch": 1798134063,
+    "duration_s": 6063,
+    "commit_sha": "0d525704ac9552c134795d0ef7da7f8b9cb4534d",
+    "updated": "2026-12-24 17:41:03"
+   },
+   {
+    "slot": 1798142400,
+    "done_epoch": 1798145586,
+    "duration_s": 3186,
+    "commit_sha": "22c6d938a92a6a21a9485b4c86d62822ef90f1cf",
+    "updated": "2026-12-24 20:53:06"
+   },
+   {
+    "slot": 1798149600,
+    "done_epoch": 1798154617,
+    "duration_s": 5017,
+    "commit_sha": "dbf09646eb5d8e852cce6ad88ce862e410691f33",
+    "updated": "2026-12-24 23:23:37"
+   },
+   {
+    "slot": 1798156800,
+    "done_epoch": 1798159016,
+    "duration_s": 2216,
+    "commit_sha": "cb82efb872c1fc26cfa19271843bd0dec3adba56",
+    "updated": "2026-12-25 00:36:56"
+   },
+   {
+    "slot": 1798164000,
+    "done_epoch": 1798166313,
+    "duration_s": 2313,
+    "commit_sha": "d5534efab0a94107fa31232a979a3b993a2a0a9d",
+    "updated": "2026-12-25 02:38:33"
+   },
+   {
+    "slot": 1798171200,
+    "done_epoch": 1798175835,
+    "duration_s": 4635,
+    "commit_sha": "df1dea5451dea12799b7dff49b98247fb16ecae3",
+    "updated": "2026-12-25 05:17:15"
+   },
+   {
+    "slot": 1798178400,
+    "done_epoch": 1798182030,
+    "duration_s": 3630,
+    "commit_sha": "4473bf025b1708aa681f549f296addd365e7d32f",
+    "updated": "2026-12-25 07:00:30"
+   },
+   {
+    "slot": 1798185600,
+    "done_epoch": 1798192123,
+    "duration_s": 6523,
+    "commit_sha": "4f65fd1ad4005464928f663caef82f9a6a3b97a4",
+    "updated": "2026-12-25 09:48:43"
+   },
+   {
+    "slot": 1798192800,
+    "done_epoch": 1798199260,
+    "duration_s": 6460,
+    "commit_sha": "1db6617fd906faf7e1fed2b9c35d9faa193ef47e",
+    "updated": "2026-12-25 11:47:40"
+   },
+   {
+    "slot": 1798200000,
+    "done_epoch": 1798205050,
+    "duration_s": 5050,
+    "commit_sha": "5db25541f01ff68f2b18e55ec089b38b82e2905c",
+    "updated": "2026-12-25 13:24:10"
+   },
+   {
+    "slot": 1798207200,
+    "done_epoch": 1798210283,
+    "duration_s": 3083,
+    "commit_sha": "f3cf7b0bbc25f933c6aa6e92f22812936339f1d0",
+    "updated": "2026-12-25 14:51:23"
+   },
+   {
+    "slot": 1798214400,
+    "done_epoch": 1798219146,
+    "duration_s": 4746,
+    "commit_sha": "f6a60ac296caebd1b8e75d467a6bd29bde566e49",
+    "updated": "2026-12-25 17:19:06"
+   },
+   {
+    "slot": 1798221600,
+    "done_epoch": 1798225224,
+    "duration_s": 3624,
+    "commit_sha": "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e",
+    "updated": "2026-12-25 19:00:24"
+   }
+  ],
+  "telecom": [
+   {
+    "slot": 1798099200,
+    "done_epoch": 1798104874,
+    "duration_s": 5674,
+    "commit_sha": "0759ac4ca1e486b38c79c700f4e2811d51b9483e",
+    "updated": "2026-12-24 09:34:34"
+   },
+   {
+    "slot": 1798106400,
+    "done_epoch": 1798112603,
+    "duration_s": 6203,
+    "commit_sha": "b5a4b69b3a7b9289565ede1689099eb622862210",
+    "updated": "2026-12-24 11:43:23"
+   },
+   {
+    "slot": 1798113600,
+    "done_epoch": 1798118885,
+    "duration_s": 5285,
+    "commit_sha": "17da78c9a89f565067ab0a7a3637acf66e857f3e",
+    "updated": "2026-12-24 13:28:05"
+   },
+   {
+    "slot": 1798120800,
+    "done_epoch": 1798125784,
+    "duration_s": 4984,
+    "commit_sha": "8b2d49fe0f8b328d293d0c5e2b93c924784b0c28",
+    "updated": "2026-12-24 15:23:04"
+   },
+   {
+    "slot": 1798128000,
+    "done_epoch": 1798134075,
+    "duration_s": 6075,
+    "commit_sha": "0d525704ac9552c134795d0ef7da7f8b9cb4534d",
+    "updated": "2026-12-24 17:41:15"
+   },
+   {
+    "slot": 1798142400,
+    "done_epoch": 1798145602,
+    "duration_s": 3202,
+    "commit_sha": "22c6d938a92a6a21a9485b4c86d62822ef90f1cf",
+    "updated": "2026-12-24 20:53:22"
+   },
+   {
+    "slot": 1798149600,
+    "done_epoch": 1798154633,
+    "duration_s": 5033,
+    "commit_sha": "dbf09646eb5d8e852cce6ad88ce862e410691f33",
+    "updated": "2026-12-24 23:23:53"
+   },
+   {
+    "slot": 1798156800,
+    "done_epoch": 1798159039,
+    "duration_s": 2239,
+    "commit_sha": "cb82efb872c1fc26cfa19271843bd0dec3adba56",
+    "updated": "2026-12-25 00:37:19"
+   },
+   {
+    "slot": 1798164000,
+    "done_epoch": 1798166337,
+    "duration_s": 2337,
+    "commit_sha": "d5534efab0a94107fa31232a979a3b993a2a0a9d",
+    "updated": "2026-12-25 02:38:57"
+   },
+   {
+    "slot": 1798171200,
+    "done_epoch": 1798175840,
+    "duration_s": 4640,
+    "commit_sha": "df1dea5451dea12799b7dff49b98247fb16ecae3",
+    "updated": "2026-12-25 05:17:20"
+   },
+   {
+    "slot": 1798178400,
+    "done_epoch": 1798182046,
+    "duration_s": 3646,
+    "commit_sha": "4473bf025b1708aa681f549f296addd365e7d32f",
+    "updated": "2026-12-25 07:00:46"
+   },
+   {
+    "slot": 1798185600,
+    "done_epoch": 1798191773,
+    "duration_s": 6173,
+    "commit_sha": "8b98929cd53fb3a109415422d40e9e9ff0dce9fd",
+    "updated": "2026-12-25 09:42:53"
+   },
+   {
+    "slot": 1798192800,
+    "done_epoch": 1798195706,
+    "duration_s": 2906,
+    "commit_sha": "a08dee4c7fcd9a212ef9d834bc2e6f946e8f7923",
+    "updated": "2026-12-25 10:48:26"
+   },
+   {
+    "slot": 1798200000,
+    "done_epoch": 1798205055,
+    "duration_s": 5055,
+    "commit_sha": "5db25541f01ff68f2b18e55ec089b38b82e2905c",
+    "updated": "2026-12-25 13:24:15"
+   },
+   {
+    "slot": 1798207200,
+    "done_epoch": 1798210300,
+    "duration_s": 3100,
+    "commit_sha": "f3cf7b0bbc25f933c6aa6e92f22812936339f1d0",
+    "updated": "2026-12-25 14:51:40"
+   },
+   {
+    "slot": 1798214400,
+    "done_epoch": 1798218913,
+    "duration_s": 4513,
+    "commit_sha": "9c67990047c0fe183383f5ad67f36fa2b3181c98",
+    "updated": "2026-12-25 17:15:13"
+   },
+   {
+    "slot": 1798221600,
+    "done_epoch": 1798225243,
+    "duration_s": 3643,
+    "commit_sha": "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e",
+    "updated": "2026-12-25 19:00:43"
+   }
+  ],
+  "gb": [
+   {
+    "slot": 1798099200,
+    "done_epoch": 1798104880,
+    "duration_s": 5680,
+    "commit_sha": "0759ac4ca1e486b38c79c700f4e2811d51b9483e",
+    "updated": "2026-12-24 09:34:40"
+   },
+   {
+    "slot": 1798106400,
+    "done_epoch": 1798112609,
+    "duration_s": 6209,
+    "commit_sha": "b5a4b69b3a7b9289565ede1689099eb622862210",
+    "updated": "2026-12-24 11:43:29"
+   },
+   {
+    "slot": 1798113600,
+    "done_epoch": 1798116972,
+    "duration_s": 3372,
+    "commit_sha": "1da59e5468742dd84341dbe64d1199914ce583ab",
+    "updated": "2026-12-24 12:56:12"
+   },
+   {
+    "slot": 1798120800,
+    "done_epoch": 1798125790,
+    "duration_s": 4990,
+    "commit_sha": "8b2d49fe0f8b328d293d0c5e2b93c924784b0c28",
+    "updated": "2026-12-24 15:23:10"
+   },
+   {
+    "slot": 1798128000,
+    "done_epoch": 1798134271,
+    "duration_s": 6271,
+    "commit_sha": "439d9ac3101e42712e1948f2fa9446620de019e0",
+    "updated": "2026-12-24 17:44:31"
+   },
+   {
+    "slot": 1798142400,
+    "done_epoch": 1798145606,
+    "duration_s": 3206,
+    "commit_sha": "22c6d938a92a6a21a9485b4c86d62822ef90f1cf",
+    "updated": "2026-12-24 20:53:26"
+   },
+   {
+    "slot": 1798149600,
+    "done_epoch": 1798154637,
+    "duration_s": 5037,
+    "commit_sha": "dbf09646eb5d8e852cce6ad88ce862e410691f33",
+    "updated": "2026-12-24 23:23:57"
+   },
+   {
+    "slot": 1798156800,
+    "done_epoch": 1798159043,
+    "duration_s": 2243,
+    "commit_sha": "cb82efb872c1fc26cfa19271843bd0dec3adba56",
+    "updated": "2026-12-25 00:37:23"
+   },
+   {
+    "slot": 1798164000,
+    "done_epoch": 1798166342,
+    "duration_s": 2342,
+    "commit_sha": "d5534efab0a94107fa31232a979a3b993a2a0a9d",
+    "updated": "2026-12-25 02:39:02"
+   },
+   {
+    "slot": 1798171200,
+    "done_epoch": 1798173740,
+    "duration_s": 2540,
+    "commit_sha": "0ab60514389912be23f15925dffde4ef8e8a1dd9",
+    "updated": "2026-12-25 04:42:20"
+   },
+   {
+    "slot": 1798178400,
+    "done_epoch": 1798182049,
+    "duration_s": 3649,
+    "commit_sha": "4473bf025b1708aa681f549f296addd365e7d32f",
+    "updated": "2026-12-25 07:00:49"
+   },
+   {
+    "slot": 1798185600,
+    "done_epoch": 1798192256,
+    "duration_s": 6656,
+    "commit_sha": "d12918995e4b3cd47e3016a4f8e75b34ff50df3c",
+    "updated": "2026-12-25 09:50:56"
+   },
+   {
+    "slot": 1798192800,
+    "done_epoch": 1798195712,
+    "duration_s": 2912,
+    "commit_sha": "a08dee4c7fcd9a212ef9d834bc2e6f946e8f7923",
+    "updated": "2026-12-25 10:48:32"
+   },
+   {
+    "slot": 1798200000,
+    "done_epoch": 1798202244,
+    "duration_s": 2244,
+    "commit_sha": "00b425f56e8b1c570c8c9c26d6858a794f9b8b0d",
+    "updated": "2026-12-25 12:37:24"
+   },
+   {
+    "slot": 1798207200,
+    "done_epoch": 1798210304,
+    "duration_s": 3104,
+    "commit_sha": "f3cf7b0bbc25f933c6aa6e92f22812936339f1d0",
+    "updated": "2026-12-25 14:51:44"
+   },
+   {
+    "slot": 1798214400,
+    "done_epoch": 1798218744,
+    "duration_s": 4344,
+    "commit_sha": "ce00314ae4b8c07dbbea0ab5e39b2b2901ad59c5",
+    "updated": "2026-12-25 17:12:24"
+   },
+   {
+    "slot": 1798221600,
+    "done_epoch": 1798225248,
+    "duration_s": 3648,
+    "commit_sha": "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e",
+    "updated": "2026-12-25 19:00:48"
+   }
+  ]
+ },
+ "seen_commits": {
+  "5e04b5bd300c5fbce0e57386f2c7beff6e9e941e": "2026-12-25T19:00:53Z",
+  "9a4340828ae1b14a6bc07faf294f20e1cea9034a": "2026-12-25T18:30:07Z",
+  "ce00314ae4b8c07dbbea0ab5e39b2b2901ad59c5": "2026-12-25T17:12:29Z",
+  "1c67fdd7532a8b4d2088144457762a30c23e3685": "2026-12-25T16:29:02Z",
+  "f3cf7b0bbc25f933c6aa6e92f22812936339f1d0": "2026-12-25T14:51:49Z",
+  "0e149752116eb3d3209e35173d4c357426d4ce4f": "2026-12-25T14:36:21Z",
+  "482844a3cb9738c290ae0b93eea8bea975a77eb3": "2026-12-25T14:10:34Z",
+  "5db25541f01ff68f2b18e55ec089b38b82e2905c": "2026-12-25T13:24:17Z",
+  "7ac51d72d8f2c69d35627a52506ec9d37a22f348": "2026-12-25T13:10:29Z",
+  "00b425f56e8b1c570c8c9c26d6858a794f9b8b0d": "2026-12-25T12:37:30Z",
+  "9e59f1f647e7f54272ace8794025faa39646c162": "2026-12-25T12:25:40Z",
+  "1db6617fd906faf7e1fed2b9c35d9faa193ef47e": "2026-12-25T11:47:47Z",
+  "eb81ad90188d1c96c6f1a8de97d34c7583b7259a": "2026-12-25T11:44:56Z",
+  "a08dee4c7fcd9a212ef9d834bc2e6f946e8f7923": "2026-12-25T10:48:38Z",
+  "84fbc24d7d5d14b27b8e1fe7e1b7cea8c7026052": "2026-12-25T10:22:28Z",
+  "8b98929cd53fb3a109415422d40e9e9ff0dce9fd": "2026-12-25T09:43:01Z",
+  "d650e1342f72c9d4c9350d965021851b0c86e377": "2026-12-25T08:33:00Z",
+  "4473bf025b1708aa681f549f296addd365e7d32f": "2026-12-25T07:00:53Z",
+  "eb569b55bc8ef97d8795cd4d87b44992e2870f80": "2026-12-25T06:27:13Z",
+  "8f6c277d378c811217e043c20e1f422647298e1b": "2026-12-25T06:26:46Z",
+  "df1dea5451dea12799b7dff49b98247fb16ecae3": "2026-12-25T05:17:22Z",
+  "77d67eb299f00d6e914803c848ebdba778972f92": "2026-12-25T04:52:26Z",
+  "0ab60514389912be23f15925dffde4ef8e8a1dd9": "2026-12-25T04:42:23Z",
+  "711891c5782c0eca26a70bb14503591eedc3056f": "2026-12-25T04:38:03Z",
+  "d5534efab0a94107fa31232a979a3b993a2a0a9d": "2026-12-25T02:39:08Z",
+  "a8fd7e05fba7de7c9facab81ce6c4f4b005b43a6": "2026-12-25T02:32:05Z",
+  "cb82efb872c1fc26cfa19271843bd0dec3adba56": "2026-12-25T00:37:29Z",
+  "21c5c3ff83e04abfe966d11552c378f1d1a3a09c": "2026-12-25T00:27:13Z",
+  "dbf09646eb5d8e852cce6ad88ce862e410691f33": "2026-12-24T23:24:02Z",
+  "474a7aef6c599b3bfaf12394d6b12aa27bf5c6b4": "2026-12-24T22:32:23Z",
+  "22c6d938a92a6a21a9485b4c86d62822ef90f1cf": "2026-12-24T20:53:30Z",
+  "e6285bd83d2f35d79bda7a0acb4d599c1cb867a1": "2026-12-24T20:28:48Z",
+  "dc39aae0c429e0918feeefdef144f55533250eba": "2026-12-24T19:45:58Z",
+  "55d61a568f20d1c3ef4d5d16878cc1d50d5ec6e2": "2026-12-24T18:26:43Z",
+  "0d525704ac9552c134795d0ef7da7f8b9cb4534d": "2026-12-24T17:41:23Z",
+  "955f1f98a1b739c6e8c966be51464d392d3fd350": "2026-12-24T17:13:42Z",
+  "0f781dfd395cc11b238182792d76c18007ea6502": "2026-12-24T16:30:39Z",
+  "8b2d49fe0f8b328d293d0c5e2b93c924784b0c28": "2026-12-24T15:23:16Z",
+  "5e2cadb35b063edee4869cde05a3320705c46694": "2026-12-24T14:36:33Z",
+  "8608dfc90101eb325dcbaf580e6ea079dc17d689": "2026-12-24T13:53:33Z",
+  "fe0ffac3637595fab3fc38358539548e82423b10": "2026-12-24T13:50:32Z",
+  "17da78c9a89f565067ab0a7a3637acf66e857f3e": "2026-12-24T13:28:08Z",
+  "1da59e5468742dd84341dbe64d1199914ce583ab": "2026-12-24T12:56:18Z",
+  "56e53b9364acff8bd7a4eaa7e41f8374df1beb7a": "2026-12-24T12:49:44Z",
+  "b5a4b69b3a7b9289565ede1689099eb622862210": "2026-12-24T11:43:35Z",
+  "0759ac4ca1e486b38c79c700f4e2811d51b9483e": "2026-12-24T10:35:04Z",
+  "f6a60ac296caebd1b8e75d467a6bd29bde566e49": "2026-12-25T17:19:53Z",
+  "87fab3c7625e97fb3fff97d128f03a21380eb1ec": "2026-12-25T10:07:44Z",
+  "4f65fd1ad4005464928f663caef82f9a6a3b97a4": "2026-12-25T09:48:48Z",
+  "bfd470bb5014460e055c1ca626c133fe3fdb083b": "2026-12-25T09:46:59Z",
+  "15f29dacbd166d508390f1c03dca9f18deedbf11": "2026-12-25T05:17:46Z",
+  "0d9e3b51c660f7395fb5d5a3d5e07d9733d2df9e": "2026-12-25T00:11:03Z",
+  "4ad377762c511cf198747105e23c284e323291b0": "2026-12-24T20:48:10Z",
+  "9c67990047c0fe183383f5ad67f36fa2b3181c98": "2026-12-25T17:15:30Z",
+  "61ddd77f6403c593d21b941da28ba73425f00994": "2026-12-25T09:10:02Z",
+  "5bd7afe78efe30166e7fa8c3b3f1b8d1819ed0ed": "2026-12-25T04:48:40Z",
+  "8ecac9d03173238871d315543c2e9c5b8d2e64c8": "2026-12-24T23:04:13Z",
+  "c2cbd4e403874122af2866f91ad68511dc1fa86a": "2026-12-24T20:08:22Z",
+  "da46d4c5e5bc27c9a09b4cad53be8a5f199b0ce8": "2026-12-25T17:05:17Z",
+  "fcf6f2fd68a27424319a679bfd22dfe87baa2125": "2026-12-25T14:10:40Z",
+  "d12918995e4b3cd47e3016a4f8e75b34ff50df3c": "2026-12-25T09:50:56Z",
+  "1f025260488d5d8aa05801006e58e480a3e163bd": "2026-12-25T09:18:43Z",
+  "eca5e6db6714c99d415e67e9bb7607e4cceebb06": "2026-12-24T23:01:25Z",
+  "9f57215ecebc52008b45ebc4e5a46b34a3b058aa": "2026-12-24T20:13:23Z",
+  "439d9ac3101e42712e1948f2fa9446620de019e0": "2026-12-24T17:44:31Z",
+  "d2d33b6b1a7a0dafd812f08ae8aad0c96acec268": "2026-12-24T14:59:55Z",
+  "7b1b27a7bd9de85e103a21153cf4284cdcad3db7": "2026-12-24T12:35:15Z"
+ }
+}
