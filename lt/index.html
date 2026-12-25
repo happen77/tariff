@@ -383,6 +383,8 @@ body{
 .p-nat:hover{border-color:var(--ac);transform:translateY(-1px)}
 .p-nat:active{transform:scale(.97)}
 [data-theme="light"] .p-nat:hover{border-color:var(--ac)}
+#mask{z-index:98}
+#hmMask{z-index:98}
 #natMask{z-index:99}
 #natMask.on{animation:trendModalIn .32s ease}
 #natMask.on .modal{animation:trendModalPop .34s cubic-bezier(.22,1,.36,1)}
@@ -3808,8 +3810,8 @@ document.addEventListener("keydown", function(e){
     var _nm = document.getElementById("natMask");
     if(_nm && _nm.classList.contains("on") && typeof closeNatOverview === "function"){ closeNatOverview(); return; }
     var _hm = document.getElementById("hmMask");
-    if(_hm && _hm.classList.contains("on") && typeof closeHist === "function"){ closeHist(); return; }
-    if(TREND_OPEN_DAY){ closeTrendDay(); }
+    if(_hm && _hm.classList.contains("on") && typeof closeHist === "function"){ closeHist(); e.preventDefault(); return; }
+    if(TREND_OPEN_DAY){ closeTrendDay(); e.preventDefault(); }
   }
 });
 function drawHistTrend(){
@@ -4470,6 +4472,12 @@ function dvHtml(it){
   html += '</div>';
   return html;
 }
+/* 搜索列表 → 资源详情：详情弹框打开期间保留列表（仅被遮罩压暗），
+   关闭详情后列表继续显示，只有用户主动关闭列表/点外部/再次按 Esc 才收起 */
+function __searchDetailOpen(){
+  var a = document.getElementById("mask"), b = document.getElementById("hmMask");
+  return !!(a && a.classList.contains("on")) || !!(b && b.classList.contains("on"));
+}
 function closeModal(){ document.getElementById("mask").classList.remove("on"); }
 /* ---------- 一键触发云端抓取（令牌仅存本机 localStorage） ---------- */
 var CK_OWNER = "rdtscx";
@@ -5089,7 +5097,7 @@ document.addEventListener("input", function(e){
 }, false);
 document.addEventListener("keydown", function(e){
   if(!HS.open){ return; }
-  if(e.key === "Escape"){ hsClose(); return; }
+  if(e.key === "Escape"){ if(!e.defaultPrevented && !__searchDetailOpen()){ hsClose(); } return; }
   if(e.key === "Enter" && e.target && e.target.id === "hsInput"){
     var first = document.querySelector("#hsList .hs-item");
     if(first){ e.preventDefault(); first.click(); }
@@ -5724,7 +5732,7 @@ document.addEventListener("click", function(e){
   }
   /* 关闭按钮 */
   if(el.id === "mx" || el.id === "mOk"){ closeModal(); return; }
-  if(HS.open && !(el.closest && (el.closest("#hsPanel") || el.closest("#hSearchBtn")))){ hsClose(); }
+  if(HS.open && !__searchDetailOpen() && !(el.closest && (el.closest("#hsPanel") || el.closest("#hSearchBtn")))){ hsClose(); }
   var hBtn = el.closest ? el.closest("#hSearchBtn") : null;
   if(hBtn){ if(HS.open){ hsClose(); } else { hsOpen(); } return; }
   if(el.id === "hsClose"){ hsClose(); return; }
@@ -5740,7 +5748,7 @@ document.addEventListener("click", function(e){
   }
   var hsIt = el.closest ? el.closest(".hs-item") : null;
   if(hsIt){
-    hsClose();
+    /* 保留搜索列表，关闭详情后列表不消失 */
     openHistDetail(parseInt(hsIt.getAttribute("data-hi"), 10),
       parseInt(hsIt.getAttribute("data-ci"), 10),
       hsIt.getAttribute("data-t"), parseInt(hsIt.getAttribute("data-bi"), 10));
@@ -6052,7 +6060,7 @@ document.addEventListener("click", function(e){
   var fi = el.closest(".fs-item");
   if(fi){
     var fsc = fi.getAttribute("data-fs-scope") || "p";
-    fsClose(fsc);
+    /* 保留搜索列表，关闭详情后列表不消失 */
     openDetail(parseInt(fi.getAttribute("data-i"), 10), fsc);
     return;
   }
@@ -6073,13 +6081,13 @@ document.addEventListener("click", function(e){
   }
   var wrap = el.closest(".fs-wrap");
   for(var k in FS){
-    if(FS[k].open && !wrap){ fsClose(k); }
+    if(FS[k].open && !__searchDetailOpen() && !wrap && !(el.closest && el.closest(".mask"))){ fsClose(k); }
   }
 }, false);
 document.addEventListener("keydown", function(e){
   for(var k in FS){
     if(!FS[k].open){ continue; }
-    if(e.key === "Escape"){ fsClose(k); return; }
+    if(e.key === "Escape"){ if(!e.defaultPrevented && !__searchDetailOpen()){ fsClose(k); } return; }
     if(e.key === "Enter" && e.target && e.target.id === "fsInput" + k.toUpperCase()){
       var first = document.querySelector("#fsList" + k.toUpperCase() + " .fs-item");
       if(first){ e.preventDefault(); first.click(); }
@@ -6090,6 +6098,12 @@ document.addEventListener("keydown", function(e){
   if(e.key === "Escape"){
     var _nm2 = document.getElementById("natMask");
     if(_nm2 && _nm2.classList.contains("on")){ return; }
+    if(e.defaultPrevented){ return; }
+    if(__searchDetailOpen()){
+      if(document.getElementById("mask").classList.contains("on")){ closeModal(); }
+      else { closeHist(); }
+      return;
+    }
     closeModal(); closePicker(); document.getElementById("opMask").classList.remove("on");
   }
 });
