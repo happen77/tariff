@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "68230317",
-  "size": 790675,
+  "hash": "3a6f0567",
+  "size": 790964,
   "files": 57,
-  "generated_at": "2026-12-25 15:02:29",
+  "generated_at": "2026-12-25 15:21:51",
   "sites": {
     "mobile": {
       "updated": "2026-12-25 22:51:17",
@@ -230,8 +230,8 @@
     },
     {
       "path": "data/fetch_progress.json",
-      "size": 482,
-      "hash": "c79b164c"
+      "size": 757,
+      "hash": "fe003f50"
     },
     {
       "path": "data/fetch_status.json",
@@ -48780,8 +48780,8 @@
     },
     {
       "path": "index.html",
-      "size": 438108,
-      "hash": "c8d1ad65"
+      "size": 438841,
+      "hash": "5a4d2cc6"
     },
     {
       "path": "line-router.js",
