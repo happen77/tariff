@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "f38562ef",
-  "size": 863875,
+  "hash": "cb6536ba",
+  "size": 863755,
   "files": 58,
-  "generated_at": "2026-12-25 20:43:24",
+  "generated_at": "2026-12-25 20:54:26",
   "sites": {
     "mobile": {
       "updated": "2026-12-26 04:36:48",
@@ -230,8 +230,8 @@
     },
     {
       "path": "data/fetch_eta.json",
-      "size": 22204,
-      "hash": "864ac9b5"
+      "size": 21068,
+      "hash": "7ce49874"
     },
     {
       "path": "data/fetch_progress.json",
