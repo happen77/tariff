@@ -2233,22 +2233,30 @@ function __normItems(arr){
   });
   return o;
 }
-/* ══════════ __V19_HIST_DEDUP：变化历史业务事件全量去重 ══════════
+/* ══════════ __V19_HIST_DEDUP：变化历史业务事件 24 小时滚动去重 ══════════
    台账键 = 板块|标签|业务名，标签 ∈ added/removed/modified/restored。
-   按时间升序只保留首次出现：已下线业务不会在后续抓取里再挂一次「下架」，
-   新增/修改/恢复标签同理。删除事件时同步清理该标签下的 details/dates/
-   provs/list/before/after 载荷并修正计数；不同标签互不干扰
-   （上架 → 下架是真实生命周期），清理后无变化的整条记录丢弃。
+   按时间升序只剔除「首次出现后 24 小时内」的重复事件，超过 24 小时再次
+   出现视为新一轮真实变化；避免「一生只记一次」把最新一轮整条抹掉，
+   造成抓取状态三级页有更新、变化历史却停在上一轮。
+   删除事件时同步清理该标签下的 details/dates/provs/list/before/after
+   载荷并修正计数；不同标签互不干扰（上架 → 下架是真实生命周期），
+   清理后无变化的整条记录丢弃。
    与后端 pipelines/business_event_dedup.py 口径严格一致，缓存旧数据也生效。 */
 function histDedupEvents(list){
   var TYPES = ["added","removed","modified","restored"];
+  var WIN = 86400; /* 24 小时滚动窗口，与后端 DEDUP_WINDOW 一致 */
+  function tsEpoch(ts){
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(ts || ""));
+    if(!m){ return 0; }
+    return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) / 1000;
+  }
   var asc = (list || []).slice().sort(function(a,b){
     var x = String(a.ts || ""), y = String(b.ts || "");
     return x < y ? -1 : (x > y ? 1 : 0);
   });
   var seen = {}, out = [];
   asc.forEach(function(r){
-    var alive = false, kept = false;
+    var tsec = tsEpoch(r.ts), alive = false, kept = false;
     (r.changes || []).forEach(function(c){
       if(c.note){ kept = true; }
       TYPES.forEach(function(t){
@@ -2257,9 +2265,10 @@ function histDedupEvents(list){
         var keep = [], drop = {}, local = {};
         arr.forEach(function(n){
           var key = c.prov + "|" + t + "|" + n;
+          var first = seen[key];
           if(local[n]){ /* 同一记录内重复列名，只留第一个，不删载荷 */ }
-          else if(seen[key]){ drop[n] = 1; }
-          else { seen[key] = 1; local[n] = 1; keep.push(n); }
+          else if(first !== undefined && tsec - first <= WIN){ drop[n] = 1; }
+          else { seen[key] = tsec; local[n] = 1; keep.push(n); }
         });
         if(keep.length !== arr.length){
           c[nk] = keep;
@@ -6793,6 +6802,9 @@ function stdLoad(key, force){
   }
   var p = req.then(function(raw){
     var today = stToday();
+    /* 先对整份近期历史做 24 小时滚动去重，再按当天过滤：
+       与变化历史页（全量 __normHist）严格同口径，避免「当日变动」只拿
+       当天几条去重而把 24 小时内已记录的重复事件误显示成新变化。 */
     var list = __normHist(raw || []).filter(function(r){
       return stDayOf(r.ts, cfg.tz) === today;
     });
