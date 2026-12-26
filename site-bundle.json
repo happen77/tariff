@@ -1,9 +1,9 @@
 {
   "file": "site-bundle.zip",
-  "hash": "de7c16f6",
-  "size": 845753,
+  "hash": "36f035d7",
+  "size": 845755,
   "files": 58,
-  "generated_at": "2026-12-26 09:37:54",
+  "generated_at": "2026-12-26 10:14:58",
   "sites": {
     "mobile": {
       "updated": "2026-12-26 17:11:44",
@@ -231,12 +231,12 @@
     {
       "path": "data/fetch_eta.json",
       "size": 29057,
-      "hash": "678d0706"
+      "hash": "1b921d66"
     },
     {
       "path": "data/fetch_progress.json",
-      "size": 615,
-      "hash": "b23f781a"
+      "size": 622,
+      "hash": "bc1437c1"
     },
     {
       "path": "data/fetch_status.json",
@@ -3496,7 +3496,7 @@
     {
       "path": "data/hist_full_status.json",
       "size": 924,
-      "hash": "e3172500"
+      "hash": "a9178c3d"
     },
     {
       "path": "data/history.json",
