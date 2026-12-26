@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-26 07:47:06 UTC+8",
+  "generated": "2026-12-26 13:09:50 UTC+8",
   "cadence": {
     "cron": "0 */2 * * *",
     "beijing_hours": [
@@ -40,7 +40,7 @@
     "peer": 23,
     "unresolved": 177,
     "expired": 0,
-    "index_added": 5,
+    "index_added": 0,
     "index_total": 8149
   },
   "items": [
