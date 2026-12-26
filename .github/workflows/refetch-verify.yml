@@ -26,7 +26,13 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REFETCH_MAX_SCOPES: "10"
+      REFETCH_MAX_ROUNDS: "6"
+      REFETCH_DEADLINE: "1800"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,12 +44,6 @@ jobs:
       - run: pip install pycryptodome
 
       - name: 四站五项标签变动逐板块独立二次抓取核验
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REFETCH_MAX_SCOPES: "12"
-          REFETCH_MAX_ROUNDS: "6"
-          REFETCH_DEADLINE: "2700"
         run: |
           set -e
           python3 -u scripts/verify_change_refetch.py --apply --skip-packs

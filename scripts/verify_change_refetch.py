@@ -227,7 +227,7 @@ def _refetch_mobile(scope):
         "OPENSSL_CONF", os.path.join(ROOT, "pipelines", "mobile", "openssl_legacy.cnf"))
     os.environ.setdefault("FETCH_WORKERS", "5")
     os.environ.setdefault("SECTION_INTERVAL", "0")
-    os.environ.setdefault("FETCH_DEADLINE_SECONDS", "600")
+    os.environ.setdefault("FETCH_DEADLINE_SECONDS", "300")
     sys.path.insert(0, os.path.join(ROOT, "pipelines", "mobile"))
     import fetcher
     code = fetcher._section_map().get(scope, ("2", "731"))[1]
@@ -244,7 +244,7 @@ def _refetch_unicom(scope):
     sys.path.insert(0, os.path.join(ROOT, "pipelines"))
     import unicom_pipeline as U
     os.environ.setdefault("UNICOM_SCOPE_WORKERS", "1")
-    os.environ.setdefault("UNICOM_TOTAL_BUDGET", "1500")
+    os.environ.setdefault("UNICOM_TOTAL_BUDGET", "600")
     idx = U.load_index(site_dir("unicom"))
     jobs = U.build_jobs(idx)
     cats = U.build_categories(idx)
@@ -550,9 +550,10 @@ def refresh_stream_packs(sites):
 
 # ───────────────────────── 主流程 ─────────────────────────
 
-def verify_site(site, args):
+def verify_site(site, args, budget=None):
     """对自上次核验以来的新轮次做逐板块独立二次抓取与五项标签核验。"""
     t0 = time.time()
+    budget = budget if budget is not None else args.deadline
     d = site_dir(site)
     hist = read_json(os.path.join(d, "history.json")) or []
     all_ts = [str(r.get("ts")) for r in hist
@@ -563,24 +564,30 @@ def verify_site(site, args):
     prev = read_json(os.path.join(d, "change_verify.json")) or {}
     verified_ts = set(prev.get("verified_ts") or [])
     if args.history_ts:
-        pending_ts = [args.history_ts]
+        pending_raw = [args.history_ts]
     else:
         pool = all_ts[-args.max_rounds * 4:]
-        pending_ts = [t for t in pool if t not in verified_ts][-args.max_rounds:]
-    if not pending_ts:
+        pending_raw = [t for t in pool if t not in verified_ts][-args.max_rounds:]
+    if not pending_raw:
         print("[%s] 轮次 %s 已完成二次验证，幂等跳过" % (site, all_ts[-1]), flush=True)
         return None
 
     # 逐轮读取历史 + 详情分片，汇总五项标签变动目标（带来源 ts）
-    targets, recs = [], {}
-    for ts in pending_ts:
+    targets, recs, pending_ts = [], {}, []
+    for ts in pending_raw:
+        if budget and time.time() - t0 > budget:
+            print("[%s] 达到本次核验总预算，剩余轮次留待下轮" % site, flush=True)
+            break
         rec, blocks = load_full_record(site, ts)
         if not rec:
             continue
+        pending_ts.append(ts)
         recs[ts] = (rec, blocks)
         for t in extract_targets(site, rec, blocks):
             t["history_ts"] = ts
             targets.append(t)
+    if not pending_ts:
+        return None
     counts = {}
     for t in targets:
         counts[t["kind"]] = counts.get(t["kind"], 0) + 1
@@ -607,7 +614,7 @@ def verify_site(site, args):
 
     results, scope_reports, refetched = [], [], {}
     for scope, stargets in ranked:
-        if args.deadline and time.time() - t0 > args.deadline:
+        if budget and time.time() - t0 > budget:
             print("  [%s] 达到核验时间预算，剩余板块留待下轮" % site, flush=True)
             for t in stargets:
                 results.append({"name": t["name"], "kind": t["kind"],
@@ -710,19 +717,38 @@ def main():
     ap.add_argument("--max-scopes", type=int, default=DEFAULT_MAX_SCOPES)
     ap.add_argument("--max-rounds", type=int, default=int(os.getenv("REFETCH_MAX_ROUNDS") or "6"),
                     help="单次最多补验的历史轮次数")
-    ap.add_argument("--deadline", type=int, default=int(os.getenv("REFETCH_DEADLINE") or "2400"))
+    ap.add_argument("--deadline", type=int, default=int(os.getenv("REFETCH_DEADLINE") or "2700"),
+                    help="四站共享的总核验预算（秒）")
     ap.add_argument("--skip-packs", action="store_true", help="跳过流式包刷新（调试用）")
     args = ap.parse_args()
     sites = list(SITES) if args.site == "all" else [args.site]
     reports = {}
-    for site in sites:
+    started = time.time()
+    # 四站上游域名与本地数据目录完全独立，并行核验把总耗时从「四站相加」
+    # 压到「最慢一站」，保证 2 小时抓取节拍内稳定完成。
+    import concurrent.futures
+
+    def run_site(site):
+        remain = max(0, int(args.deadline - (time.time() - started)))
+        if remain < 60:
+            print("[%s] 总预算已用尽，留待下轮核验" % site, flush=True)
+            return site, None
         try:
-            r = verify_site(site, args)
-            if r:
-                reports[site] = r
+            return site, verify_site(site, args, budget=remain)
         except Exception as e:
             print("[%s] 核验异常：%s" % (site, e), file=sys.stderr)
             traceback.print_exc()
+            return site, None
+
+    if len(sites) > 1:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(sites)) as pool:
+            for site, r in pool.map(run_site, sites):
+                if r:
+                    reports[site] = r
+    else:
+        _, r = run_site(sites[0])
+        if r:
+            reports[sites[0]] = r
     if args.apply and reports and not args.skip_packs:
         refresh_stream_packs(sites)
     print("[verify-change-refetch] 站点=%s 应用=%s 报告=%d" %
