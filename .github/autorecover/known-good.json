@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-26T08:50:00Z",
+  "updated": "2026-12-26T09:04:43Z",
   "files": {
     "data/latest.json": {
       "sha": "88d528d0c5f6d13e5c4e39a4803aa0351d436423",
@@ -51,14 +51,14 @@
       "commit": "1a828c5591cd080c59af1e661d5146ceaaedccb4"
     },
     "data/history.json": {
-      "sha": "73ed236e87c10cedc460dab3fe5a137977925af3",
-      "size": 2983648,
+      "sha": "fde0b4be211d7cd51977ea7061eec830264ad789",
+      "size": 2988169,
       "metrics": {
-        "size": 2983648,
-        "items": 241
+        "size": 2988169,
+        "items": 242
       },
-      "at": "2026-12-26T08:02:17Z",
-      "commit": "34882231edf5f1e511dff1e2d1903331259b352f"
+      "at": "2026-12-26T09:04:43Z",
+      "commit": "d7ed6e343386f2b98076b74b3e1771c6d1533676"
     },
     "lt/data/history.json": {
       "sha": "4870b639fc6ba09b1678a50aedd4d42be408f975",
@@ -91,13 +91,13 @@
       "commit": "1a5b9964f60efe153ac73d4a2a4de01d3c7282d4"
     },
     "data/qindex.json": {
-      "sha": "3bad825f73581aae5865a2d09b0a7b3522e70294",
+      "sha": "5fb24f2821021c42716e90b553dcedc7a032c30a",
       "size": 10393027,
       "metrics": {
         "size": 10393027
       },
-      "at": "2026-12-26T08:02:17Z",
-      "commit": "34882231edf5f1e511dff1e2d1903331259b352f"
+      "at": "2026-12-26T09:04:43Z",
+      "commit": "d7ed6e343386f2b98076b74b3e1771c6d1533676"
     },
     "data/new_online.json": {
       "sha": "0563adf4cac92b915dd9fcc8cd9603a1b0d663a1",
@@ -250,13 +250,13 @@
       "commit": "34882231edf5f1e511dff1e2d1903331259b352f"
     },
     ".github/workflows/prov-commit-worker.yml": {
-      "sha": "d5286a428f8853102dc5da0f392fea4cd01ad934",
-      "size": 7632,
+      "sha": "daa953218a9dee2f2e88d77060db7f96f0f62671",
+      "size": 9144,
       "metrics": {
-        "size": 7632
+        "size": 9144
       },
-      "at": "2026-12-26T08:02:17Z",
-      "commit": "34882231edf5f1e511dff1e2d1903331259b352f"
+      "at": "2026-12-26T09:04:43Z",
+      "commit": "d7ed6e343386f2b98076b74b3e1771c6d1533676"
     },
     ".github/workflows/mobile-build.yml": {
       "sha": "ab95df5d6bfdc9b12675deaa9dae0e090b2d0698",
@@ -304,5 +304,5 @@
       "commit": "34882231edf5f1e511dff1e2d1903331259b352f"
     }
   },
-  "head": "458eedbb4f2a0909bfd9236033b7ab95e8407dea"
+  "head": "d7ed6e343386f2b98076b74b3e1771c6d1533676"
 }

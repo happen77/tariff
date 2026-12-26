@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "last_run": "2026-12-26T08:50:00Z",
-  "last_run_epoch": 1798275000.0666947,
-  "last_deep": 1798272137.333351,
-  "head": "458eedbb4f2a0909bfd9236033b7ab95e8407dea",
+  "last_run": "2026-12-26T09:04:43Z",
+  "last_run_epoch": 1798275883.9037826,
+  "last_deep": 1798275883.9037826,
+  "head": "d7ed6e343386f2b98076b74b3e1771c6d1533676",
   "ledger_source": ".github/autorecover/known-good.json",
   "cooldowns": {
     "rebuild_pages:pages": 1798260098.5347152
