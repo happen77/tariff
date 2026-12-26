@@ -1,25 +1,15 @@
 {
   "version": 1,
-  "last_run": "2026-12-26T10:15:44Z",
-  "last_run_epoch": 1798280144.926631,
+  "last_run": "2026-12-26T10:38:07Z",
+  "last_run_epoch": 1798281487.5321574,
   "last_deep": 1798280144.926631,
-  "head": "370d4a91df63c7cd21dd7961bd027de7cd4b3cb3",
+  "head": "1d98951ac91a338f26dd8a07b50dd4ac18138e49",
   "ledger_source": ".github/autorecover/known-good.json",
   "cooldowns": {
     "rebuild_pages:pages": 1798260098.5347152,
     "dispatch:build-watchdog.yml": 1798280144.926631
   },
-  "actions": [
-    {
-      "key": "dispatch:build-watchdog.yml",
-      "kind": "dispatch",
-      "target": "build-watchdog.yml",
-      "level": "warn",
-      "why": "看门狗长时间无运行",
-      "ok": true,
-      "detail": "已派发"
-    }
-  ],
+  "actions": [],
   "unresolved": [],
   "errors": [],
   "files_bad": {}
