@@ -221,17 +221,20 @@ def extract_targets(site, rec, blocks):
 
 # ───────────────────────── 四站独立二次真实抓取 ─────────────────────────
 
-def _refetch_mobile(scope):
+def _refetch_mobile(scope, budget=240):
     """移动：用官方加密接口单独重抓该板块（含正确省码与 SSL 兼容配置）。"""
     os.environ.setdefault(
         "OPENSSL_CONF", os.path.join(ROOT, "pipelines", "mobile", "openssl_legacy.cnf"))
-    os.environ.setdefault("FETCH_WORKERS", "5")
-    os.environ.setdefault("SECTION_INTERVAL", "0")
-    os.environ.setdefault("FETCH_DEADLINE_SECONDS", "300")
+    os.environ["FETCH_WORKERS"] = "5"
+    os.environ["SECTION_INTERVAL"] = "0"
+    os.environ["FETCH_HTTP_TIMEOUT"] = "15"
+    os.environ["FETCH_DEADLINE_SECONDS"] = str(max(30, int(budget)))
     sys.path.insert(0, os.path.join(ROOT, "pipelines", "mobile"))
     import fetcher
+    # fetch_section_with_retry 依赖模块级 _DEADLINE_AT 做硬截止
+    fetcher._DEADLINE_AT = time.time() + max(30, int(budget))
     code = fetcher._section_map().get(scope, ("2", "731"))[1]
-    res = fetcher.fetch_section_with_retry(scope, code)
+    res = fetcher.fetch_section_with_retry(scope, code, attempts=1)
     items = res.get("items") or []
     failed = list(res.get("failed_categories") or [])
     complete = bool(items) and not failed and not res.get("error")
@@ -239,30 +242,31 @@ def _refetch_mobile(scope):
             "failed": len(failed), "error": (res.get("error") or "")[:200]}
 
 
-def _refetch_unicom(scope):
+def _refetch_unicom(scope, budget=240):
     """联通：用官方目录 + 列表 + 详情接口单独重抓该板块。"""
     sys.path.insert(0, os.path.join(ROOT, "pipelines"))
     import unicom_pipeline as U
-    os.environ.setdefault("UNICOM_SCOPE_WORKERS", "1")
-    os.environ.setdefault("UNICOM_TOTAL_BUDGET", "600")
+    os.environ["UNICOM_SCOPE_WORKERS"] = "1"
+    os.environ["UNICOM_TOTAL_BUDGET"] = str(max(30, int(budget)))
     idx = U.load_index(site_dir("unicom"))
     jobs = U.build_jobs(idx)
     cats = U.build_categories(idx)
     if scope not in jobs:
         return {"items": [], "complete": False, "failed": 1, "error": "未知板块"}
-    res = U.build_scope(scope, *jobs[scope], categories=cats)
+    res = U.build_scope(scope, *jobs[scope], categories=cats,
+                        deadline=time.time() + max(30, int(budget)))
     items = res.get("items") or []
     complete = bool(items) and not res.get("partial")
     return {"items": items, "complete": complete,
             "failed": 1 if res.get("partial") else 0, "error": ""}
 
 
-def _refetch_telecom(scope):
+def _refetch_telecom(scope, budget=240):
     """电信：用官方 wapportalweb 接口单独重抓该板块。"""
     sys.path.insert(0, os.path.join(ROOT, "pipelines"))
     import telecom_pipeline as T
-    os.environ.setdefault("TELECOM_SCOPE_WORKERS", "1")
-    os.environ.setdefault("TELECOM_TOTAL_BUDGET", "1500")
+    os.environ["TELECOM_SCOPE_WORKERS"] = "1"
+    os.environ["TELECOM_TOTAL_BUDGET"] = str(max(30, int(budget)))
     if scope not in T.SCOPES:
         return {"items": [], "complete": False, "failed": 1, "error": "未知板块"}
     meta = {}
@@ -273,12 +277,12 @@ def _refetch_telecom(scope):
             "failed": int(meta.get("failed") or 0), "error": ""}
 
 
-def _refetch_gb(scope):
+def _refetch_gb(scope, budget=240):
     """广电：用官方 goods 接口单独重抓该板块。"""
     sys.path.insert(0, os.path.join(ROOT, "pipelines"))
     import gb_pipeline as G
-    os.environ.setdefault("GB_SCOPE_WORKERS", "1")
-    os.environ.setdefault("GB_TOTAL_BUDGET", "1500")
+    os.environ["GB_SCOPE_WORKERS"] = "1"
+    os.environ["GB_TOTAL_BUDGET"] = str(max(30, int(budget)))
     area = {sc: a for sc, a, _n in G.AREAS}.get(scope)
     if area is None:
         return {"items": [], "complete": False, "failed": 1, "error": "未知板块"}
@@ -627,8 +631,9 @@ def verify_site(site, args, budget=None):
         print("  [%s/%s] 单独二次抓取（变动 %d 项，基线 %d 条）..." %
               (site, scope, len(stargets), base_n), flush=True)
         ts_fetch = time.time()
+        scope_budget = min(240, max(30, int(budget - (time.time() - t0))))
         try:
-            got = REFETCHERS[site](scope)
+            got = REFETCHERS[site](scope, budget=scope_budget)
         except Exception as e:
             got = {"items": [], "complete": False, "failed": 1,
                    "error": traceback.format_exc(limit=2)[-300:]}

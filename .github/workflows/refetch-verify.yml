@@ -26,13 +26,13 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      REFETCH_MAX_SCOPES: "10"
+      REFETCH_MAX_SCOPES: "8"
       REFETCH_MAX_ROUNDS: "6"
-      REFETCH_DEADLINE: "1800"
+      REFETCH_DEADLINE: "1500"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,7 +59,7 @@ jobs:
             [ "$site_dir" = "lt/data" ] && site=unicom
             [ "$site_dir" = "dx/data" ] && site=telecom
             [ "$site_dir" = "gd/data" ] && site=gb
-            python3 scripts/build_update_pack.py --site "$site" --dir "$site_dir" --force
+            python3 scripts/build_update_pack.py --site "$site" --dir "$site_dir"
           done
           python3 scripts/build_history_packs.py
           python3 scripts/build_site_bundle.py
@@ -83,7 +83,7 @@ jobs:
               assert v.get('status') == 'completed' and v.get('site'), (sub, '核验报告异常')
               m = json.load(open(sub + 'data/updates/manifest.json', encoding='utf-8'))
               assert m.get('packages'), (sub, '流式包清单为空')
-              today = m['packages'][-1]['file']
+              today = m['packages'][0]['file']
               assert pathlib.Path(today).is_file(), (sub, today)
               with gzip.open(today, 'rt', encoding='utf-8') as f:
                   pack = json.load(f)
@@ -123,7 +123,7 @@ jobs:
               [ "$site_dir" = "lt/data" ] && site=unicom
               [ "$site_dir" = "dx/data" ] && site=telecom
               [ "$site_dir" = "gd/data" ] && site=gb
-              python3 scripts/build_update_pack.py --site "$site" --dir "$site_dir" --force
+              python3 scripts/build_update_pack.py --site "$site" --dir "$site_dir"
             done
             python3 scripts/build_history_packs.py
             python3 scripts/build_site_bundle.py
