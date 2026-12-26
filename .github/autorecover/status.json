@@ -1,24 +1,14 @@
 {
   "version": 1,
-  "last_run": "2026-12-26T03:54:36Z",
-  "last_run_epoch": 1798257276.343019,
+  "last_run": "2026-12-26T03:56:23Z",
+  "last_run_epoch": 1798257383.0152338,
   "last_deep": 1798255007.5046866,
-  "head": "4b86ebcb6e2af463802eb77d63bb8f05f54236ae",
+  "head": "c9fa53e636a3af23a6194ab3af433fd297878454",
   "ledger_source": ".github/autorecover/known-good.json",
   "cooldowns": {
     "rebuild_pages:pages": 1798257276.343019
   },
-  "actions": [
-    {
-      "key": "rebuild_pages:pages",
-      "kind": "rebuild_pages",
-      "target": "pages",
-      "level": "warn",
-      "why": "Pages 最新构建 errored",
-      "ok": true,
-      "detail": "已请求重建 Pages"
-    }
-  ],
+  "actions": [],
   "unresolved": [],
   "errors": [],
   "files_bad": {}
