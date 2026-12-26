@@ -3,7 +3,7 @@
   "hash": "21495e05",
   "size": 835880,
   "files": 58,
-  "generated_at": "2026-12-26 04:47:32",
+  "generated_at": "2026-12-26 04:49:47",
   "sites": {
     "mobile": {
       "updated": "2026-12-26 04:22:07",
@@ -236,7 +236,7 @@
     {
       "path": "data/fetch_progress.json",
       "size": 615,
-      "hash": "e5001529"
+      "hash": "137ff5ee"
     },
     {
       "path": "data/fetch_status.json",
