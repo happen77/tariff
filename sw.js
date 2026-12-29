@@ -556,6 +556,10 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname === new URL('bundle-unzip.js', SW_ROOT).pathname) return;
   if (url.pathname === BUNDLE_STATE || url.pathname === BUNDLE_ZIP) return;
 
+  if (url.pathname.endsWith('/line-router.js')) {
+    event.respondWith(networkFirst(new Request(url.href + (url.search ? '&' : '?') + 'selected=1', request), url));
+    return;
+  }
   // Selected deployments update data without regenerating the global bundle.
   if (/\/data\/[a-zA-Z0-9_-]+\.json$/.test(url.pathname)) {
     url.searchParams.set('_selected', String(Math.floor(Date.now() / 300000)));
