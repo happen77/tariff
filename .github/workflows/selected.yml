@@ -1,0 +1,34 @@
+name: Selected tariff updates
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 */2 * * *'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: selected-tariffs
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pycryptodome
+      - run: python -u scripts/selected.py
+      - name: Publish successful updates
+        if: always() && hashFiles('.selected-ready') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh selected tariff data'
+            git push origin HEAD:main
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
