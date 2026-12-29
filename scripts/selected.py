@@ -1,5 +1,5 @@
 """Edit targets.json at the repo root. Empty arrays disable a carrier."""
-import json, os, shutil, subprocess, sys, tempfile, traceback
+import gzip, json, os, shutil, subprocess, sys, tempfile, traceback
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -25,6 +25,13 @@ for site, names in cfg.items():
     for row in read(directory/'latest.json')['sections']:
         if row['section'] in options:
             options[row['name']] = row['section']
+    for code in list(options.values()):
+        if code == 'quanguo':
+            options['全国'] = code
+        else:
+            template = root/'.github/original-workflows'/f'prov-{site}-{code}.yml'
+            title = template.read_text(encoding='utf8').splitlines()[0]
+            options[title.split('（')[0].split()[-1]] = code
     if any(n not in options for n in names):
         raise ValueError((site, names, sorted(options)))
     plans[site] = list(dict.fromkeys(options[n] for n in names))
@@ -41,6 +48,12 @@ for site, keys in plans.items():
             out.mkdir()
             for f in dest.glob('*.json'):
                 shutil.copy2(f, out)
+            poolfile = dest.parent/'selected-pool.json.gz'
+            if site == 'unicom' and poolfile.exists():
+                with gzip.open(poolfile,'rt',encoding='utf8') as f:
+                    pool = json.load(f)
+                if set(pool['pool']) == set(keys):
+                    (out/'_pool.json').write_text(json.dumps(pool,ensure_ascii=False),encoding='utf8')
             scopes = ','.join(keys)
             if site == 'mobile':
                 mobile = root/'pipelines/mobile'
@@ -85,6 +98,12 @@ for site, keys in plans.items():
                 target = dest/f.relative_to(out)
                 target.parent.mkdir(exist_ok=True,parents=True)
                 shutil.copy2(f,target)
+            if site == 'unicom':
+                pool = read(out/'_pool.json')
+                pool['pool'] = {k:pool['pool'][k] for k in keys}
+                with gzip.open(poolfile,'wt',encoding='utf8') as f:
+                    json.dump(pool,f,ensure_ascii=False,separators=(',',':'))
+                run('git','add','-f','--',str(poolfile))
             run('git','add','--',str(dest))
             Path('.selected-ready').touch()
     except Exception:
