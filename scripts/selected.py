@@ -20,8 +20,10 @@ for site, names in cfg.items():
     if not names:
         continue
     directory = Path(sites[site])
-    options = {p.stem:p.stem for p in directory.glob('*.json')
-               if (root/'.github/original-workflows'/f'prov-{site}-{p.stem}.yml').exists()}
+    options = {}
+    for template in (root/'.github/original-workflows').glob(f'prov-{site}-*.yml'):
+        code = template.stem.split('-',2)[2]
+        options[code] = code
     for row in read(directory/'latest.json')['sections']:
         if row['section'] in options:
             options[row['name']] = row['section']
@@ -87,7 +89,7 @@ for site, keys in plans.items():
             for k in keys:
                 file = k+'.json'
                 d = read(out/file)
-                old = read(dest/file)
+                old = read(dest/file) if (dest/file).exists() else {}
                 if d.get('error') or d.get('failed_categories') or not rows[k]['total'] or str(d.get('timestamp') or '') <= str(old.get('timestamp') or ''):
                     raise RuntimeError('Missing or stale: '+site+' '+k)
                 print(site, k, d['timestamp'], rows[k]['total'])
