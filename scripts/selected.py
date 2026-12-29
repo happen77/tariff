@@ -47,6 +47,10 @@ for site, keys in plans.items():
             out = work/'data'
             out.mkdir()
             for f in dest.glob('*.json'):
+                if f.name == 'latest.json':
+                    continue
+                if (root/'.github/original-workflows'/f'prov-{site}-{f.stem}.yml').exists() and f.stem not in keys:
+                    continue
                 shutil.copy2(f, out)
             poolfile = dest.parent/'selected-pool.json.gz'
             if site == 'unicom' and poolfile.exists():
