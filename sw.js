@@ -7,7 +7,7 @@
      （data/updates/*.json.gz、data/hpacks/*.json.gz 与解压落盘文件）；
    - 清单/版本类小文件（version.json、framework.json、parallel-sources.json）
      网络优先，离线回退缓存；条目长期保留，不因会话结束失效。 */
-var VERSION = 'v32';
+var VERSION = 'v33-selected';
 /* V23 框架回写标记：存量用户的导航页回写现由 deployBundle 流式部署统一承担 */
 var V23_FRAMEWORK_REFRESH = 1;
 var PREFIX = 'tariff-site-';
@@ -555,6 +555,13 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname === new URL('./sw.js', self.location).pathname) return;
   if (url.pathname === new URL('bundle-unzip.js', SW_ROOT).pathname) return;
   if (url.pathname === BUNDLE_STATE || url.pathname === BUNDLE_ZIP) return;
+
+  // Selected deployments update data without regenerating the global bundle.
+  if (/\/data\/[a-zA-Z0-9_-]+\.json$/.test(url.pathname)) {
+    url.searchParams.set('_selected', String(Math.floor(Date.now() / 300000)));
+    event.respondWith(networkFirst(new Request(url.href, request), url));
+    return;
+  }
 
   /* 框架版本指纹与清单必须实时：本地/线上不一致时由守卫显式部署新框架包 */
   /* V24 五仓流式包哈希清单与互联汇总必须实时：打开网页后按 CURRENT 哈希比对下发更新包 */
