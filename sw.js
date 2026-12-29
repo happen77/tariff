@@ -7,7 +7,7 @@
      （data/updates/*.json.gz、data/hpacks/*.json.gz 与解压落盘文件）；
    - 清单/版本类小文件（version.json、framework.json、parallel-sources.json）
      网络优先，离线回退缓存；条目长期保留，不因会话结束失效。 */
-var VERSION = 'v33-selected';
+var VERSION = 'v34-clean-baseline';
 /* V23 框架回写标记：存量用户的导航页回写现由 deployBundle 流式部署统一承担 */
 var V23_FRAMEWORK_REFRESH = 1;
 var PREFIX = 'tariff-site-';
