@@ -19,6 +19,8 @@
 (function () {
   'use strict';
   if (window.__TARIFF_LINES__) return;
+  // This deployment has its own region list. Upstream mirrors contain unrelated snapshots.
+  if (location.hostname === 'happen77.github.io') return;
 
   var GH_ORIGIN = 'https://rdtscx.github.io';
   var BASE = '/tariff/';
