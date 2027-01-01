@@ -2,8 +2,9 @@ name: Selected tariff updates
 on:
   workflow_dispatch:
   schedule:
-    - cron: '37 */2 * * *'
+    - cron: '7,37 * * * *'
 permissions:
+  actions: read
   contents: write
   pages: write
 concurrency:
@@ -14,14 +15,55 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
+      - name: Check three-hour collection interval
+        id: gate
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import json, os, time, urllib.request
+          from datetime import datetime
+          
+          def api(path):
+              url = os.environ['GITHUB_API_URL'] + '/repos/' + os.environ['GITHUB_REPOSITORY'] + '/actions/' + path
+              req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN']})
+              with urllib.request.urlopen(req, timeout=25) as response:
+                  return json.load(response)
+          
+          def due(now, current, get):
+              runs = get('workflows/selected.yml/runs?per_page=30')['workflow_runs']
+              for run in runs:
+                  if run['id'] == current or run['head_branch'] != 'main':
+                      continue
+                  end = datetime.fromisoformat(run['updated_at'].replace('Z', '+00:00')).timestamp()
+                  if end <= now - 10800:
+                      continue
+                  for job in get("runs/%s/jobs" % run['id'])['jobs']:
+                      for step in job.get('steps', []):
+                          if step['name'] != 'Run python -u scripts/selected.py' or step.get('conclusion') == 'skipped':
+                              continue
+                          if step.get('started_at'):
+                              start = datetime.fromisoformat(step['started_at'].replace('Z', '+00:00')).timestamp()
+                              if now - start < 10800:
+                                  return False
+              return True
+          
+          ready = due(time.time(), int(os.environ['GITHUB_RUN_ID']), api)
+          print('Collection due' if ready else 'Skipped: previous collection started less than 3 hours ago')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('ready=' + str(ready).lower(), file=output)
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.ready == 'true'
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.ready == 'true'
         with:
           python-version: '3.11'
       - run: python -m pip install pycryptodome
+        if: steps.gate.outputs.ready == 'true'
       - run: python -u scripts/selected.py
+        if: steps.gate.outputs.ready == 'true'
       - name: Publish successful updates
-        if: always() && hashFiles('.selected-ready') != ''
+        if: always() && steps.gate.outputs.ready == 'true' && hashFiles('.selected-ready') != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
